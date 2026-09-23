@@ -58,17 +58,17 @@ def benchmark_fn(fn, *args, warmup=10, iters=50):
     return elapsed, peak_mem_mb
 
 
-    def run():
-        # Detect the optional hand-written CUDA extension lazily -- resolving
-        # cuda_ext.HAS_EXT can trigger a JIT build, which we only want to pay
-        # for on a real GPU run, not at import time.
-        try:
-            import cuda_ext
-            has_cuda_ext = bool(cuda_ext.HAS_EXT)
-        except Exception:
-            has_cuda_ext = False
+def run():
+    # Detect the optional hand-written CUDA extension lazily -- resolving
+    # cuda_ext.HAS_EXT can trigger a JIT build, which we only want to pay
+    # for on a real GPU run, not at import time.
+    try:
+        import cuda_ext
+        has_cuda_ext = bool(cuda_ext.HAS_EXT)
+    except Exception:
+        has_cuda_ext = False
 
-        assert torch.cuda.is_available(), "Benchmark requires a CUDA GPU."
+    assert torch.cuda.is_available(), "Benchmark requires a CUDA GPU."
     device = "cuda"
     batch, heads = 4, 8
     head_dim = 64

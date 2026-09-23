@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# Compiled CUDA extension artifacts
+*.so
+*.pyd
+*.o
+cuda_ext/build/
+cuda_ext/*.so
+cuda_ext/*.pyd
+
+# Autotuner cache and generated results
+autotune_cache.json
+ablation_results.csv
+plots/
+ui/report.html
+
+# Editor / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

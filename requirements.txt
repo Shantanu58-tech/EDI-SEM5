@@ -1,0 +1,14 @@
+# Core
+torch>=2.1.0          # install the CUDA build matching your GPU driver, see pytorch.org
+triton>=2.1.0         # ships with recent torch on Linux+CUDA; install separately on other setups
+
+# CPU fallback path (cpu_reference.py, masks.py) works with numpy alone,
+# so the baseline and mask tests run even before the GPU stack is installed.
+numpy
+
+# Only needed if you build the raw CUDA extension (cuda_ext/)
+ninja                 # speeds up CUDAExtension compilation significantly
+
+# Optional, for turning ablation_results.csv into plots for the report
+matplotlib
+pandas

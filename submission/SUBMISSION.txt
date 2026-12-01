@@ -1,0 +1,10 @@
+Custom CUDA Kernels for Fused Attention Operations
+
+* Built an FP16 self-attention prefill kernel in CUDA C++ and a Triton comparison path. Validated both on a Tesla T4.
+* Strict CUDA path: fused QKV projection, attention, and output projection in one GPU launch. Beat naive PyTorch on 7/10 workloads, with a 2.30× median and 6.78× best speedup.
+* Correctness: passed 32 GPU cases. The strict path's maximum absolute error against the FP32 reference was 0.001853.
+* Memory: on the largest full-attention workload, measured peak extra PyTorch allocation was 1 MiB for strict CUDA and 38 MiB for naive PyTorch.
+* Kernel optimization: reusing each K/V projection for 32 query tokens made the 512-token workloads 1.51× faster for full attention and 1.45× faster for causal attention versus our previous strict kernel. Naive PyTorch still led on both 512-token cases.
+
+Kaggle demo: https://www.kaggle.com/code/shankarjadhav118251/custom-cuda-kernels-for-fused-attention
+GitHub: https://github.com/shankarrrrr/EDI-SEM5/tree/fused-attention-submission

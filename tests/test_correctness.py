@@ -128,7 +128,7 @@ def gpu_gate():
 
     torch.manual_seed(0)
     device = "cuda"
-    shapes = [(2, 4, 256, 64), (2, 8, 1024, 64)]
+    shapes = [(2, 4, 256, 64), (2, 8, 1024, 64), (1, 2, 71, 32)]
     all_passed = True
 
     for (b, h, n, d) in shapes:
@@ -157,11 +157,32 @@ def gpu_gate():
             fused_attention_sparse(q16, k16, v16, window=window, num_global=num_global),
             sparse_ref, atol=5e-2)
 
+    # Global keys share a tile with local keys. Some rows in the first
+    # query tile have an empty first local-key tile with this narrow window.
+    for causal in (False, True):
+        all_passed &= check(
+            f"sparse partial global tile (causal={causal})",
+            fused_attention_sparse(q16, k16, v16, window=0, num_global=3,
+                                   causal=causal, block_m=64, block_n=32),
+            masked_reference(q16, k16, v16, window=0, num_global=3, causal=causal),
+            atol=5e-2)
+
+    zeros = torch.zeros_like(q16)
+    all_passed &= check("int8 zero queries and keys",
+                        fused_attention_int8(zeros, zeros, v16),
+                        sdpa_attention(zeros, zeros, v16), atol=5e-2)
+
+    # QKVProjection returns strided head and token dimensions.
+    projected = [tensor.transpose(1, 2).contiguous().transpose(1, 2)
+                 for tensor in (q16, k16, v16)]
+    all_passed &= check("dense with strided projections",
+                        fused_attention(*projected), sdpa_attention(*projected), atol=5e-2)
+
     # Decode fusion (Gap 5): fused QKV projection + attention at seq=1,
     # checked against the unfused "project with cuBLAS, then SDPA" path.
     print("\n--- decode fusion (batch=1, seq=1, Gap 5) ---")
-    embed_dim, heads_d, head_dim_d = 256, 8, 32
-    seq_kv = 256
+    embed_dim, heads_d, head_dim_d = 96, 3, 32
+    seq_kv = 77
     x = torch.randn(1, 1, embed_dim, device=device, dtype=torch.float16)
     w_qkv = (torch.randn(embed_dim, 3 * embed_dim, device=device,
                          dtype=torch.float16) * 0.02)
@@ -179,6 +200,16 @@ def gpu_gate():
     ref_qkv = F.scaled_dot_product_attention(q_ref, k_cache, v_cache)
     all_passed &= check("fused QKV decode vs unfused proj+SDPA",
                         out_fused_qkv, ref_qkv, atol=5e-2)
+
+    import cuda_ext
+    if cuda_ext.HAS_EXT:
+        for causal in (False, True):
+            all_passed &= check(
+                f"CUDA extension (causal={causal})",
+                cuda_ext.forward(q32, k32, v32, causal=causal),
+                naive_attention(q32, k32, v32, causal=causal), atol=1e-3)
+    else:
+        print("SKIP: optional CUDA extension is unavailable")
 
     return all_passed
 

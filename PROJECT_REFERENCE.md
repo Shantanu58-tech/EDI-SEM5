@@ -1,14 +1,8 @@
 # PROJECT_REFERENCE.md — Complete Project Reference
 
-> One document that explains **what this project is**, **what it is built
-> with**, **how every piece fits together**, and **every factor that goes
-> into the design and results** — from the overall architecture down to the
-> individual kernel, the tile-config search, and the benchmark methodology.
->
-> Read this if you want the whole project in one place. The other markdown
-> files (`README.md`, `SYSTEM_ARCHITECTURE.md`, `RESEARCH_GAPS.md`,
-> `PROJECT_PLAN.md`) are the originals this document consolidates; nothing
-> here contradicts them, it just puts everything in one place.
+The [main README](README.md) covers the final dense FP16 prefill deliverable,
+its strict CUDA and Triton paths, and the validated T4 results. This
+reference covers the earlier attention-core experiments and their design.
 
 ---
 
@@ -29,7 +23,7 @@
 13. [Mapping to the research gaps (the novelty claim)](#13-mapping-to-the-research-gaps-the-novelty-claim)
 14. [Project plan: milestones, roles, timeline](#14-project-plan-milestones-roles-timeline)
 15. [Explicit non-goals and honest limitations](#15-explicit-non-goals-and-honest-limitations)
-16. [Status: what is verified and what still needs a GPU](#16-status-what-is-verified-and-what-still-needs-a-gpu)
+16. [Status of the additional experiments](#16-status-of-the-additional-experiments)
 17. [Quick start](#17-quick-start)
 
 ---
@@ -275,7 +269,7 @@ So the honest, gradeable position is:
 seq=1`) as a demonstration, benchmarked in the ablation grid under
 `phase=decode`. It is deliberately not production-grade — RoPE and RMSNorm
 fusion are noted as next steps (see its module docstring) rather than hidden.
-See `RESEARCH_GAPS.md` Gap 5 for the full framing.
+See §13, Gap 5, for the research motivation.
 
 ### End-to-end vs per-kernel measurement (two granularities)
 
@@ -308,7 +302,7 @@ Every file in the project and what it is for.
 | `triton_fused_attention.py` | Primary dense fused kernel (fp16, forward pass), with causal support. | Yes |
 | `triton_fused_attention_int8.py` | INT8-quantized fused kernel (INT8 `QKᵀ`, fp16 `PV`), fused dequant. | Yes |
 | `triton_fused_attention_sparse.py` | Local-window + global-token sparse fused kernel, plus its `masked_reference`. | Yes |
-| `triton_fused_attention_qkv.py` | Decode-mode (batch=1, seq=1) kernel fusing the QKV projection (GEMV) with attention. Fifth variant, Gap 5. | Yes |
+| `triton_fused_attention_qkv.py` | Decode-mode (batch=1, seq=1) kernel fusing query projection with attention. Fifth variant, Gap 5. | Yes |
 | `autotuner.py` | Hardware-aware tile-config search + on-disk cache. | Yes |
 | `cuda_ext/__init__.py` | Lazy loader for the compiled CUDA extension (prebuilt → JIT → clear error). | Yes |
 | `cuda_ext/fused_attention_kernel.cu` | Hand-written CUDA C++ fused attention (fp32, one thread per query row). | Yes |
@@ -320,9 +314,6 @@ Every file in the project and what it is for.
 | `run_all.py` | One command running the whole pipeline in milestone order, reporting pass/skip/fail per stage. | Either |
 | `tests/test_correctness.py` | The gate: a NumPy CPU pre-flight (masks + references) plus the GPU kernel gate. | Either |
 | `README.md` | How to build and run. | — |
-| `RESEARCH_GAPS.md` | Gap → contribution mapping (for the report's motivation / related-work). | — |
-| `SYSTEM_ARCHITECTURE.md` | Component diagram + data flow. | — |
-| `PROJECT_PLAN.md` | Milestones, roles, timeline, risk register. | — |
 | `PROJECT_REFERENCE.md` | **This file** — everything in one place. | — |
 | `.gitignore` | Ignores build artifacts, caches, generated CSV/plots. | — |
 | `requirements.txt` | Python dependency list. | — |
@@ -528,27 +519,14 @@ preserves task accuracy. Its numbers are directional, not definitive.
 
 ### 8.5 Decode fused-QKV kernel — `triton_fused_attention_qkv.py`
 
-Addresses the literal "QKV projection + softmax + output" objective — in the
-one regime where fusing the projection actually pays off. See §4 ("When QKV
-fusion does matter") for the full roofline argument and `RESEARCH_GAPS.md`
-Gap 5.
-
-- **Target:** `batch=1, seq=1` decode step against a caller-supplied KV cache
-  of shape `(1, H, S_kv, D)`.
-- **Fusion:** the QKV projection is a **GEMV** (`x @ W_qkv` with `x` of shape
-  `(1, 1, E)`); it reads the weight matrix from HBM straight into the
-  attention computation and **never writes Q/K/V to global memory**. Each of
-  the `num_heads` programs projects only its own head's q-column block of `W`.
-- **Attention:** standard online softmax of the single query over the KV
-  cache — the same recurrence as the dense kernel, with `BLOCK_M = 1`.
-- **Deliberately out of scope** (stated, not hidden): RoPE and RMSNorm fusion
-  (cited designs fuse those too), and the output projection. The kernel is a
-  focused, testable unit — a demonstration of the fusion, not a production
-  decode kernel.
-- **Correctness contract:** with the same weights, its output must equal the
-  unfused "GEMV-project Q, then SDPA" computation, because fusion changes
-  memory traffic, not arithmetic. Verified in the GPU correctness gate and
-  the NumPy pre-flight.
+- **Target:** one decode token at batch size 1, with a caller-supplied K/V
+  cache of shape `(1, H, S_kv, D)`.
+- **Fusion:** each program projects the query for one head from the query
+  columns of the combined weight matrix. It computes attention over the
+  supplied cache using online softmax and writes the attention output.
+- **Correctness contract:** the GPU gate compares the output with PyTorch
+  query projection followed by SDPA. The caller handles K/V projection,
+  cache updates, and output projection.
 
 ### 8.6 Summary of trade-offs
 
@@ -612,7 +590,7 @@ makes it portable is that the project never *assumes* a fixed tile size.
 ## 10. Evaluation: benchmark and ablation methodology
 
 Measurement fairness is treated as a first-class concern (it is explicitly
-one person's role in `PROJECT_PLAN.md`).
+one person's role in §14).
 
 ### `benchmark.py` — headline numbers
 
@@ -635,8 +613,8 @@ Fairness measures (both tables):
 - `torch.cuda.synchronize()` before and after the timed loop (so async GPU
   work is actually counted).
 - `torch.cuda.reset_peak_memory_stats()` **immediately before** the timed
-  loop, so the reported peak is what the implementation itself needs, not
-  leftovers from warmup.
+  loop. The reported peak subtracts the active allocation at the start of
+  timing.
 - The dense kernel uses the **autotuned** config, not a hard-coded block size.
 - The naive baseline is **only run** when its `4 × B × H × N²` fp32 matrix
   fits within 35% of total GPU memory; otherwise the row is marked "skipped"
@@ -754,7 +732,7 @@ characterize.** Each extra component maps to a specific, citable gap.
 | **2** | Almost no public benchmarking targets consumer-class GPUs; the "FlashAttention era" is an A100/H100 story. | **`benchmark.py` / `ablation_study.py`** are explicitly shaped to characterize *whatever* GPU they run on, and the report calls out shared-memory-per-SM as the binding constraint. |
 | **3** | IO-awareness alone doesn't reduce FLOPs; dense attention is still `O(N²)` compute, which hurts on compute-constrained hardware. | **`triton_fused_attention_sparse.py`** — fuses the IO trick with algorithmic sparsity (local window + global tokens), cutting both memory traffic and FLOPs, and measures the FLOPs-vs-accuracy trade-off rather than asserting it's free. |
 | **4** | Low-precision fused kernels assume Hopper (FP8); INT8 fused attention on non-Hopper consumer GPUs is under-benchmarked. | **`triton_fused_attention_int8.py`** — dynamic per-tensor INT8 `QKᵀ` with fused dequant, works on any Ampere-or-newer consumer GPU, with accuracy-vs-throughput measured directly. |
-| **5** | "Fuse the QKV projection" is regime-dependent: it is pointless (or harmful) for prefill but genuinely load-bearing for low-batch decode, where the projection is a memory-bound GEMV. | **`triton_fused_attention_qkv.py`** — a decode-step kernel that fuses the QKV projection (GEMV) with attention, characterized against the unfused path, and the §4 roofline analysis of *when* each is right. |
+| **5** | "Fuse the QKV projection" is regime-dependent: it is pointless (or harmful) for prefill but genuinely load-bearing for low-batch decode, where the projection is a memory-bound GEMV. | **`triton_fused_attention_qkv.py`** — a decode-step kernel that fuses query projection with attention and can be compared against the unfused path, and the §4 roofline analysis of *when* each is right. |
 
 ### What "novelty" means, stated plainly
 
@@ -784,8 +762,8 @@ kernel than FlashAttention" does not.
 | 5 | INT8 fused kernel | `triton_fused_attention_int8.py` matches SDPA within stated INT8 tolerance | 2, 4 |
 | 6 | Sparse fused kernel | `triton_fused_attention_sparse.py` matches a masked reference | 2, 4 |
 | 7 | Full ablation study | `ablation_study.py` → the CSV | 2–6 |
-| 8 | Report / paper draft | Report using `RESEARCH_GAPS.md` as motivation + the CSV/plots as results | 7 |
-| 9 | Presentation | Deck from `SYSTEM_ARCHITECTURE.md` + top 3 results | 8 |
+| 8 | Report / paper draft | Report using §13 as motivation + the CSV/plots as results | 7 |
+| 9 | Presentation | Deck from §4 + top 3 results | 8 |
 
 ### Suggested roles (5-person team)
 
@@ -851,42 +829,18 @@ State these in the report so scope is unambiguous.
 
 ---
 
-## 16. Status: what is verified and what still needs a GPU
+## 16. Status of the additional experiments
 
-Honesty about verification status matters as much as the code.
+The CPU preflight passes all eight checks in `tests/test_correctness.py`,
+including mask invariants, the NumPy quantization comparison, and decode
+sanity cases. The dense Triton attention core ran on a T4 as part of the
+end-to-end FP16 prefill checks and benchmarks.
 
-### Verified on this machine (CPU-only, NumPy)
-
-- All 15 Python files parse (`ast.parse`).
-- `python run_all.py` → `baseline` **PASS**, `masks` **PASS**; GPU stages
-  **SKIP** with printed reasons (no torch/CUDA installed here).
-- `python tests/test_correctness.py` → all 6 CPU pre-flight checks **PASS**:
-  - strict window interior key count equals `2w+1`,
-  - global keys are kept by every row,
-  - the causal mask has no future keys,
-  - the list-based `robust_mask` agrees with the dense `local_global_keep_mask`,
-  - the sparse pattern genuinely differs from dense,
-  - the INT8 path stays within `0.1` mean-abs of dense.
-
-### Not yet verified here (needs a CUDA GPU + torch + triton)
-
-- The three Triton kernels (compile + match SDPA / the masked reference).
-- The autotuner on real hardware.
-- `benchmark.py` and `ablation_study.py` numbers, and therefore the plots.
-- Building and running the CUDA extension.
-
-These paths are validated **by inspection**, not execution, on the CPU-only
-machine. The recommended next step is to install the GPU stack and run
-`python run_all.py` on the RTX 2050:
-
-```powershell
-pip install torch --index-url https://download.pytorch.org/whl/cu121
-pip install triton pandas matplotlib
-python run_all.py
-```
-
-Expect to debug tile-config edge cases on a 4 GB card — the autotuner and the
-memory-budget guards in the harness are built to handle exactly that.
+The standalone INT8, sparse, and decode Triton kernels, the legacy FP32
+CUDA attention core, and the complete autotuner and ablation sweep still
+need their own GPU verification. The
+[final dense prefill results](README.md#dense-prefill-results) include the
+separate CUDA C++ extension build, timing samples, and launch traces.
 
 ---
 
@@ -909,8 +863,7 @@ python plot_results.py                # figures     -> plots/*.png
 
 ### Reading order for the report
 
-`RESEARCH_GAPS.md` (motivation) → `SYSTEM_ARCHITECTURE.md` (how it fits) →
-`PROJECT_PLAN.md` (milestones/roles) → `README.md` (build/run) →
+§13 (motivation) → §4 (architecture) → §14 (milestones and roles) → `README.md` (build and run) →
 `ablation_results.csv` + `plots/` (evidence).
 
 ---

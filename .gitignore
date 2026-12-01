@@ -22,6 +22,11 @@ ablation_results.csv
 plots/
 ui/report.html
 
+# Local Kaggle credentials and generated submission or delivery files
+/kaggle_cred.txt
+/kaggle-prefill/
+/EDI-SEM5-final.zip
+
 # Editor / OS
 .vscode/
 .idea/

@@ -34,26 +34,30 @@ def flops_dense(batch, heads, seq_len, head_dim):
 
 def flops_sparse(batch, heads, seq_len, head_dim, window, num_global):
     """
-    Sparse attention is not quadratic: each query attends to at most
-    (2*window + 1 + num_global) keys. Report TFLOPS against the *dense*
-    FLOP count would flatter it; report against the actual sparse FLOP count
-    so the number is honest, and note that in the report.
+    Count effective FLOPs from valid query-key pairs. The GPU also
+    computes masked entries within the tiles it visits.
     """
-    keys_per_query = min(seq_len, 2 * window + 1 + num_global)
-    return 4 * batch * heads * seq_len * keys_per_query * head_dim
+    global_end = min(num_global, seq_len)
+    pairs = sum(
+        global_end + max(0, min(seq_len, row + window + 1) - max(global_end, row - window))
+        for row in range(seq_len)
+    )
+    return 4 * batch * heads * pairs * head_dim
 
 
+@torch.inference_mode()
 def time_fn(fn, *args, warmup=10, iters=30):
     for _ in range(warmup):
         fn(*args)
     torch.cuda.synchronize()
+    baseline_bytes = torch.cuda.memory_allocated()
     torch.cuda.reset_peak_memory_stats()
     start = time.perf_counter()
     for _ in range(iters):
         fn(*args)
     torch.cuda.synchronize()
     elapsed = (time.perf_counter() - start) / iters
-    peak_mem_mb = torch.cuda.max_memory_allocated() / (1024 ** 2)
+    peak_mem_mb = (torch.cuda.max_memory_allocated() - baseline_bytes) / (1024 ** 2)
     return elapsed, peak_mem_mb
 
 
@@ -170,7 +174,7 @@ def run():
     x = torch.randn(1, 1, embed_dim, device=device, dtype=torch.float16)
 
     for klen in [512, 1024, 2048, 4096]:
-        kv_bytes = 2 * dec_heads * klen * dec_head_dim * 2 * 2  # K+V, fp16
+        kv_bytes = 2 * dec_heads * klen * dec_head_dim * 2  # K+V, fp16
         if kv_bytes > byte_budget:
             print(f"kv_len={klen:>5} | skipped: KV cache exceeds GPU budget")
             continue
@@ -189,9 +193,9 @@ def run():
             return fused_qkv_attention_decode(
                 x, w_qkv, k_cache, v_cache, dec_heads, dec_head_dim)
 
-        # Decode attention FLOPs: GEMV projection (2 * E * 3E) + attention
+        # Decode attention FLOPs: query projection (2 * E * E) + attention
         # (2 * 2 * H * klen * D). Batch is 1 and query length is 1.
-        dec_flops = 2 * embed_dim * (3 * embed_dim) + 4 * dec_heads * klen * dec_head_dim
+        dec_flops = 2 * embed_dim ** 2 + 4 * dec_heads * klen * dec_head_dim
 
         ref_dec = unfused_decode()
         decode_variants = [("decode_unfused_qkv_sdpa", unfused_decode)]

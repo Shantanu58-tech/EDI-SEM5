@@ -2,7 +2,7 @@
 plot_results.py
 
 Turns ablation_results.csv into the figures the report/paper needs. This is
-the "Results CSV + plots" artifact SYSTEM_ARCHITECTURE.md promises.
+the benchmark plots described in PROJECT_REFERENCE.md.
 
 Run: python plot_results.py
 Input:  ablation_results.csv (produced by ablation_study.py)

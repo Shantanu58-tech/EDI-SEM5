@@ -1,7 +1,7 @@
 """
 triton_fused_attention_int8.py
 
-Addresses Gap 4 in RESEARCH_GAPS.md: FlashAttention-3's low-precision path
+Addresses Gap 4 in PROJECT_REFERENCE.md: FlashAttention-3's low-precision path
 (FP8) is Hopper-only. This kernel quantizes the QK^T matmul to INT8 -- which
 runs efficiently on any Ampere-or-newer consumer GPU, not just Hopper -- and
 fuses the dequantization directly into the same kernel that does tiling and
@@ -32,6 +32,7 @@ import triton.language as tl
 
 def quantize_symmetric_int8(x: torch.Tensor):
     """x: fp16/fp32 tensor. Returns (int8 tensor, fp32 scalar scale)."""
+    x = x.float()
     max_abs = x.abs().max().clamp(min=1e-8)
     scale = max_abs / 127.0
     x_q = torch.clamp(torch.round(x / scale), -127, 127).to(torch.int8)
@@ -47,7 +48,7 @@ def _fused_attn_int8_fwd_kernel(
     stride_ob, stride_oh, stride_om, stride_od,
     num_heads, seq_len,
     sm_scale,
-    q_scale, k_scale,  # python floats, baked in as runtime scalars
+    Q_scale_ptr, K_scale_ptr,
     BLOCK_M: tl.constexpr,
     BLOCK_N: tl.constexpr,
     HEAD_DIM: tl.constexpr,
@@ -78,7 +79,7 @@ def _fused_attn_int8_fwd_kernel(
     # Combined dequant scale applied once per score tile: int32 raw dot
     # product * (q_scale * k_scale) recovers the fp32 QK^T value, then the
     # usual 1/sqrt(d) attention scale is folded in alongside it.
-    dequant_scale = q_scale * k_scale * sm_scale
+    dequant_scale = tl.load(Q_scale_ptr) * tl.load(K_scale_ptr) * sm_scale
 
     # Compile-time branch (CAUSAL is a constexpr): keep `hi` a plain int.
     hi = min(seq_len, (pid_m + 1) * BLOCK_M) if CAUSAL else seq_len
@@ -128,20 +129,19 @@ def fused_attention_int8(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor,
     v: fp16, kept at full precision for the second matmul.
     Returns fp16 output, same shape as q.
     """
-    assert q.is_cuda
-    assert q.shape[:2] == k.shape[:2] and q.shape[-1] == k.shape[-1], \
-        "q and k must share (B, H, D)"
-    assert v.shape == q.shape, "v must match q's (B, H, N, D)"
+    assert q.is_cuda and q.device == k.device == v.device
+    assert q.shape == k.shape == v.shape, "q, k, v must share (B, H, N, D)"
     batch, heads, seq_len, head_dim = q.shape
     assert head_dim in (32, 64, 128)
+
+    o = torch.empty(q.shape, device=q.device, dtype=torch.float16)
+    if o.numel() == 0:
+        return o
 
     q_int8, q_scale = quantize_symmetric_int8(q)
     k_int8, k_scale = quantize_symmetric_int8(k)
     v_fp16 = v.to(torch.float16).contiguous()
 
-    o = torch.empty(q.shape, device=q.device, dtype=torch.float16)
-    # Zero first: rows past seq_len in the last Q tile are not stored.
-    o.zero_()
     sm_scale = 1.0 / math.sqrt(head_dim)
     grid = (triton.cdiv(seq_len, block_m), batch * heads)
 
@@ -153,7 +153,7 @@ def fused_attention_int8(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor,
         o.stride(0), o.stride(1), o.stride(2), o.stride(3),
         heads, seq_len,
         sm_scale,
-        float(q_scale), float(k_scale),
+        q_scale, k_scale,
         BLOCK_M=block_m, BLOCK_N=block_n, HEAD_DIM=head_dim, CAUSAL=causal,
         num_warps=4, num_stages=2,
     )

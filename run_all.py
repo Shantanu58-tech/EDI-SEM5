@@ -2,7 +2,7 @@
 run_all.py
 
 One command that walks the whole project end to end, in the order
-PROJECT_PLAN.md lists the milestones, and reports pass/fail per stage:
+of the experimental milestones in PROJECT_REFERENCE.md, and reports pass/fail per stage:
 
   1. baseline sanity   -- baseline_attention.py (torch, or NumPy fallback)
   2. mask unit checks  -- masks.py self-check
@@ -55,8 +55,8 @@ STAGES = [
      lambda: True,
      "always runnable"),
     ("correctness", [os.path.join("tests", "test_correctness.py")],
-     lambda: _cuda_available() and _have("triton"),
-     "needs CUDA + triton for the GPU kernels"),
+     lambda: _have("numpy") or (_cuda_available() and _have("triton")),
+     "needs NumPy for CPU checks, or CUDA + Triton for GPU checks"),
     ("autotune", ["autotuner.py"],
      lambda: _cuda_available() and _have("triton"),
      "needs CUDA + triton"),
@@ -109,6 +109,9 @@ def main():
             continue
         ok = run_stage(name, argv)
         results.append((name, "PASS" if ok else "FAIL"))
+        if name == "correctness" and not ok:
+            print("Stopping before benchmarks because correctness checks failed.")
+            break
 
     print(f"\n{'=' * 70}\nSUMMARY\n{'=' * 70}")
     for name, status in results:

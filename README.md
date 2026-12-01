@@ -1,88 +1,168 @@
-# 🚀 Custom Fused CUDA Kernels for Attention
+# Custom CUDA Kernels for Fused Attention Operations
 
-<div align="center">
-  <img src="https://img.shields.io/badge/PyTorch-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white" />
-  <img src="https://img.shields.io/badge/NVIDIA-76B900?style=for-the-badge&logo=nvidia&logoColor=white" />
-  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" />
-</div>
+The [submission summary](submission/SUBMISSION.txt), [Kaggle notebook](submission/custom-cuda-kernels-for-fused-attention.ipynb), and [benchmark results](#dense-prefill-results) provide a short overview and the evidence behind the measured speedups.
 
-## 🌟 Overview
-Standard attention mechanisms in deep learning are **memory-bandwidth bound**. The typical process of writing the full `(seq_len x seq_len)` attention score matrix to GPU global memory (HBM) and reading it back for Softmax creates a massive performance bottleneck.
+## Dense FP16 prefill
 
-This project solves that problem by building **Custom Fused CUDA and Triton Kernels**. By fusing QK^T, Softmax, and PV into a single operation, intermediate values are kept on the GPU's fast on-chip memory, drastically reducing memory traffic and accelerating execution speed.
+`prefill.py` implements inference self-attention from hidden states through the
+final output projection. Supply contiguous row-major `X[B,N,E]`,
+`Wqkv[E,3E]` in column blocks `[Wq | Wk | Wv]`, and `Wo[E,E]`. All inputs
+and the `[B,N,E]` result are FP16. The two GPU paths support
+`B=1..32`, `N=1..2048`, and `E ∈ {32,64,128}` with 32 channels per head.
+Both support full attention and the standard causal mask. The paths require
+inputs on the same CUDA device. They reject unsupported inputs. Use inference
+mode with the default uninitialized-memory setting.
 
-## ✨ Core Features
-We developed multiple optimized kernels to address different bottlenecks in the attention pipeline:
-- 🏎️ **Dense Fused Kernel (fp16)**: Standard FlashAttention-style tiling with online softmax.
-- 🗜️ **INT8 Quantized Kernel**: Throughput-oriented quantized version for massive inference speedups.
-- 📉 **Sparse Fused Kernel**: Employs local-window and global-token masking, reducing memory overhead for incredibly long contexts.
-- 🧩 **Decode Fused-QKV Kernel**: A highly specialized `batch=1` decode kernel that fuses the QKV projection step into attention, optimizing the memory-bound projection layer.
-- 🧠 **Hardware-Aware Autotuner**: Automatically probes the host GPU's shared-memory limits and dynamically selects the best kernel block/tile sizes!
-- 💻 **Raw CUDA Reference**: A hand-written C++ implementation demonstrating the low-level mechanics explicitly.
+| Path | Operations and global intermediates |
+| --- | --- |
+| `strict_prefill` | One CUDA C++ kernel launch. A CTA processes 16 or 32 query tokens and projects Q and each K/V tile with FP16 WMMA and FP32 accumulation. Shared-memory tiles hold Q, K/V, scores, and the running softmax and context. The CTA applies Wo before writing its output tile. The extension allocates only the final output. Weights must be 32-byte aligned, as they are for ordinary PyTorch CUDA allocations. A contiguous view with a storage offset can fail the alignment check. |
+| `triton_prefill` | Two PyTorch CUDA `mm` calls for the projections and one Triton online-softmax launch. The first GEMM writes packed `[B,N,3E]` QKV. Q, K, and V are strided views into that buffer. Triton writes one `[B,N,E]` context buffer in token order for the final GEMM. GEMM dispatch and any internal helper launches appear in the trace. |
+| `naive_prefill` | Explicit PyTorch projections, scaled scores, masking where applicable, softmax, value aggregation, and Wo. This baseline materializes the scores and probabilities. |
+| `sdpa_prefill` | The same PyTorch projection GEMMs around PyTorch SDPA. The runtime chooses the SDPA implementation. The benchmark retains the dispatched operator and GPU kernel names. |
 
-## 🏗️ System Architecture
-```mermaid
-flowchart TB
-    subgraph Input
-        X["Input hidden states<br/>(batch, seq_len, embed_dim)"]
-    end
+The strict path eliminates the global QKV and context buffers. The standard
+schedule processes 16 queries per CTA. At width 128, sequence lengths above
+128 use the 32-query schedule when the batch supplies at least 32 CTAs.
+Both 16-query groups then share each projected K/V tile. The 32-query
+schedule also uses FP16 WMMA for the probability-value product and
+accumulates the result in FP32. The practical path writes and re-reads
+these buffers once. That accounts for an **estimated** `16 × B × N × E`
+bytes of intermediate traffic if each buffer is written and re-read once.
+The estimate excludes cache effects, repeated input and weight loads,
+and any internal GEMM workspace. Net bandwidth savings require GPU measurement.
 
-    subgraph Projection["Projection Layer (cuBLAS-backed, unfused)"]
-        QKV["QKVProjection (nn.Linear)"]
-    end
+### Build and run
 
-    subgraph Autotune["Autotuning Layer (novelty)"]
-        Probe["GPU capability probe"]
-        Search["Config search"]
-        Cache["Config cache"]
-        Probe --> Search --> Cache
-    end
-
-    subgraph Kernels["Fused Attention Kernel Variants"]
-        Dense["Dense fused kernel (fp16)"]
-        INT8["Quantized fused kernel (INT8 QK^T)"]
-        Sparse["Sparse fused kernel (local window + global)"]
-        CudaRef["Hand-written CUDA reference kernel"]
-        Decode["Decode fused-QKV kernel (batch=1)"]
-    end
-
-    subgraph Eval["Evaluation Layer"]
-        Correctness["Correctness tests vs SDPA"]
-        Bench["Latency / TFLOPS / memory benchmark"]
-        Ablation["Full ablation matrix"]
-        Report["Results CSV + UI Dashboard"]
-    end
-
-    X --> QKV --> Kernels
-    Cache -.supplies tile config.-> Kernels
-    Kernels --> Correctness --> Bench --> Ablation --> Report
-```
-
-## 🛠️ Environment Requirements
-> [!IMPORTANT]
-> This project involves low-level CUDA and Triton kernel programming. 
-> - **Operating System**: Linux is required. If you are on Windows, you **must use WSL2**.
-> - **Hardware**: An NVIDIA GPU with CUDA support.
-> - **Software**: PyTorch, Triton, Pandas, and Matplotlib.
-
-## 🚀 Quick Start
-To install dependencies and run the entire evaluation pipeline (correctness tests, benchmarks, ablation studies, and UI dashboard generation):
+Use a CUDA-enabled PyTorch installation and matching NVIDIA CUDA toolkit on
+Linux, with a supported C++ compiler and Ninja. Install a Triton build
+compatible with the GPU and PyTorch. The strict kernel uses FP16 WMMA and
+requires compute capability 7.0 or newer, subject to the installed toolkit's
+architecture support. The Triton path uses its own backend support rules.
+The extension builds on first use or can be built ahead of time from the
+repository root.
 
 ```bash
-# 1. Install required packages
-pip install -r requirements.txt
-
-# 2. Run the complete end-to-end pipeline
-python run_all.py
+python cuda_ext/setup.py build_ext --inplace
+python tests/test_prefill.py
+python bench_prefill.py --mode check --output prefill-results/gpu-check
+python bench_prefill.py --mode benchmark --warmups 20 --iters 100 --output prefill-results/gpu
 ```
 
-## 📊 Viewing the Results
-When you run `python run_all.py` on a CUDA-enabled machine, it will automatically test all kernels across varying sequence lengths and compile the results. 
-- The raw data is saved to `ablation_results.csv`.
-- The data is then rendered into a beautiful UI dashboard located at `ui/report.html`. Open this file in your browser to view the interactive performance graphs comparing latency, throughput (TFLOPS), memory consumption, and accuracy!
+Minimal GPU example
 
-## 📚 Further Reading
-For a deep dive into the technical details, motivation, and system breakdown, refer to the other markdown files in this repository:
-- `RESEARCH_GAPS.md`: The motivation and novelty behind the kernels.
-- `SYSTEM_ARCHITECTURE.md`: A detailed breakdown of the codebase and its components.
-- `PROJECT_PLAN.md`: The development milestones and roadmap.
+```python
+import torch
+from prefill import naive_prefill, strict_prefill
+
+x = torch.randn(1, 17, 64, device="cuda", dtype=torch.float16)
+wqkv = torch.randn(64, 192, device="cuda", dtype=torch.float16) / 8
+wo = torch.randn(64, 64, device="cuda", dtype=torch.float16) / 8
+y = strict_prefill(x, wqkv, wo, causal=True)
+torch.testing.assert_close(y, naive_prefill(x, wqkv, wo, causal=True), rtol=0, atol=0.025)
+```
+
+The benchmark checks each timed workload against the FP32 reference and
+the same-input FP16 baseline. The CUDA check suite uses two seeds and lengths
+on both sides of the 16-token tile boundary. With the defaults, timings use
+20 warmups and 100 synchronized CUDA-event samples per path. `results.json`
+retains median and p95 latency, tokens per second, raw samples, backend names,
+software versions, and per-shape speedups and losses. Each timed workload is
+also profiled outside the timing window. Strict-path wins require both a
+speedup over naive PyTorch and a trace showing exactly one strict GPU kernel.
+
+### Kaggle submission
+
+Run these commands in the authenticated Windows PowerShell session from the
+repository root. The notebook embeds an allowlisted source snapshot and
+produces an evidence ZIP containing the result JSON, available profiler traces,
+the run log, and source hashes. The generator requests GPU compute and the latest
+runtime image. Kaggle chooses the accelerator by default. To request a
+specific GPU that your account offers, pass its identifier to the generator.
+Pass `--demo` to include the archived GPU results table in the notebook.
+
+```powershell
+$kaggleOwner = 'YOUR_KAGGLE_USERNAME'
+python prepare_kaggle_prefill.py --owner $kaggleOwner
+kaggle kernels push -p kaggle-prefill --timeout 3600
+kaggle kernels status "$kaggleOwner/edi-sem5-dense-prefill"
+kaggle kernels output "$kaggleOwner/edi-sem5-dense-prefill" -p prefill-results/kaggle/latest --file-pattern '^prefill-evidence.zip$'
+```
+
+For example, `python prepare_kaggle_prefill.py --owner $kaggleOwner --accelerator NvidiaL4`
+requests an L4.
+If Kaggle assigns a CPU runtime, choose an available GPU in the notebook
+editor under **Settings → Session options → Accelerator** and confirm the
+assignment with `nvidia-smi`.
+
+### Dense prefill results
+
+| Check | Status | Evidence |
+| --- | --- | --- |
+| CPU FP16 baselines vs FP32 | PASS | 12 cases across 3 shapes, 2 seeds, and both mask modes. Worst max absolute error was **0.001762** for naive and **0.001265** for SDPA at absolute tolerance 0.025. [Raw CPU comparisons](prefill-results/local/cpu-comparison.json) |
+| CPU contract and analytical cases | PASS | Invalid inputs and a known-answer test covering mask, value aggregation, and Wo. [Test log](prefill-results/local/cpu-tests.log) |
+| Strict CUDA device compilation | PASS | NVIDIA NVRTC 13.5 emitted `sm_75` code for all eight width, tile, and mask specializations, with zero compiler-reported spills. The 32-query schedule uses 46,592 shared bytes per CTA. [Compiler log](prefill-results/local/nvrtc-optimized.log) |
+| CUDA extension build and GPU correctness | PASS | The updated strict and Triton paths passed 32 dedicated cases and 10 timed workload checks at tolerance 0.025. Worst maximum absolute error against FP32 was **0.00185323**. The CUDA stream test passed. [GPU run log](prefill-results/kaggle/optimized/interactive.log) ? [Raw results](prefill-results/kaggle/optimized/candidate-results.json) |
+| Strict launch count | PASS | Exactly one strict CUDA kernel appeared in every benchmark trace, including the 32-query schedule. Its largest workload allocated 1,048,576 extra bytes through PyTorch, matching the FP16 final output size. [512-token launch trace](prefill-results/kaggle/optimized/benchmark-strict-b8-n512-e128-causal0.json) |
+| GPU throughput | PASS on seven strict workloads | The updated strict path beat naive on seven workloads. All four workloads using the larger schedule improved against the previous strict path. [Paired results and traces](prefill-results/kaggle/optimized/prefill-evidence.zip) |
+
+The benchmark ran the previous and updated builds sequentially on the same
+Kaggle Tesla T4 with driver 580.178.04, PyTorch 2.11.0+cu130, Triton 3.6.0,
+and Python 3.13.16. Each path used 20 warmups and 100 CUDA-event samples.
+GPU 0 handled each workload. The Triton traces contained three kernels and
+the SDPA traces identified PyTorch's memory-efficient backend.
+
+| Shape `(B,N,E)` | Mask | Previous strict median | Updated strict median | Updated strict vs naive | Triton vs naive | SDPA vs naive |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| (1,16,32) | Full | 0.0450 ms | 0.0512 ms | 5.550? | 0.996? | 1.377? |
+| (1,16,32) | Causal | 0.0425 ms | 0.0488 ms | 6.780? | 1.138? | 1.684? |
+| (1,65,64) | Full | 0.0868 ms | 0.0870 ms | 3.981? | 1.283? | 1.876? |
+| (1,65,64) | Causal | 0.0873 ms | 0.0872 ms | 3.912? | 1.278? | 1.832? |
+| (4,128,64) | Full | 0.1704 ms | 0.1716 ms | 2.113? | 1.417? | 1.925? |
+| (4,128,64) | Causal | 0.1573 ms | 0.1570 ms | 2.496? | 1.457? | 1.958? |
+| (4,257,128) | Full | 1.0194 ms | 0.9776 ms | 0.391? | 0.863? | 2.113? |
+| (4,257,128) | Causal | 0.4308 ms | 0.4032 ms | 1.019? | 1.434? | 2.350? |
+| (8,512,128) | Full | 3.8726 ms | 2.5655 ms | 0.239? | 0.689? | 3.314? |
+| (8,512,128) | Causal | 2.1707 ms | 1.4941 ms | 0.522? | 1.490? | 4.164? |
+
+Ratios use median end-to-end timings. The 512-token strict path gained
+**1.51?** on full attention and **1.45?** on causal attention against
+the previous strict build. Naive still led both 512-token strict cases
+and the full 257-token case. Both 16-token strict medians increased by
+roughly 0.006 ms in this run. In the strongest relative win, causal
+`(1,16,32)`, the updated path measured **328,192 tokens/sec** at
+**0.0488 ms median** and **0.0700 ms p95**. Naive measured
+**48,407 tokens/sec**, **0.3305 ms median**, and **0.3770 ms p95**.
+
+To reproduce the comparison, unpack the
+[original source snapshot](prefill-results/kaggle/optimized/original-source.zip)
+into a separate folder and run `python bench_prefill.py --mode benchmark --warmups 20 --iters 100`
+from each source tree on the same GPU. The updated run also executed
+`python tests/test_prefill.py` and the full benchmark in `--mode all`.
+The [original timing JSON](prefill-results/kaggle/optimized/original-results.json)
+and the paired archive retain individual samples, p95, throughput, traces,
+source hashes, and the exact commands.
+
+To reproduce the device-only compile on Windows, use NVIDIA's 13.5 compiler
+wheel and matching runtime, CRT, and CCCL headers. The compile check
+extracts and compiles the device portion of `prefill_kernel.cu`. The
+PyTorch binding requires the full extension build. [NVIDIA CUDA wheel versions](https://pypi.org/project/cuda-toolkit/13.5.0/)
+
+```powershell
+$nvrtcTarget = Join-Path $env:TEMP 'edi-sem5-nvrtc-13.5'
+$headerTarget = Join-Path $env:TEMP 'edi-sem5-nvrtc-headers-13.5'
+python -m pip install --no-deps --target $nvrtcTarget nvidia-cuda-nvrtc==13.5.37
+python -m pip install --no-deps --target $headerTarget nvidia-cuda-runtime==13.5.37 nvidia-cuda-crt==13.5.37 nvidia-cuda-cccl==13.3.5.0.6
+$compiler = Get-ChildItem -LiteralPath $nvrtcTarget -Recurse -Filter 'nvrtc64_*.dll' | Select-Object -First 1
+$headerRoot = Join-Path $headerTarget 'nvidia\cu13\include'
+$env:Path = $compiler.DirectoryName + [IO.Path]::PathSeparator + $env:Path
+python -B tests/compile_prefill_device.py $compiler.FullName --include $headerRoot --include (Join-Path $headerRoot 'cccl')
+```
+
+## Additional attention experiments
+
+The repository also includes INT8, sparse, and decode kernels, a tile
+autotuner, a separate ablation runner, and a dashboard. Run
+`python run_all.py` to exercise that pipeline. Its GPU ablation produces
+`ablation_results.csv` and the dashboard builds `ui/report.html`.
+See [PROJECT_REFERENCE.md](PROJECT_REFERENCE.md) for the experimental design,
+architecture, and verification status.

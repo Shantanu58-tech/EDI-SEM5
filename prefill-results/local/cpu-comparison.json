@@ -1,0 +1,302 @@
+[
+  {
+    "shape": [
+      1,
+      1,
+      32
+    ],
+    "causal": false,
+    "seed": 0,
+    "naive": {
+      "status": "PASS",
+      "finite": true,
+      "shape_and_dtype_match": true,
+      "atol": 0.025,
+      "max_abs_error_vs_fp32": 0.0004888772964477539,
+      "max_abs_error_vs_naive": 0.0
+    },
+    "sdpa": {
+      "status": "PASS",
+      "finite": true,
+      "shape_and_dtype_match": true,
+      "atol": 0.025,
+      "max_abs_error_vs_fp32": 0.0004888772964477539,
+      "max_abs_error_vs_naive": 0.0
+    }
+  },
+  {
+    "shape": [
+      1,
+      1,
+      32
+    ],
+    "causal": false,
+    "seed": 17,
+    "naive": {
+      "status": "PASS",
+      "finite": true,
+      "shape_and_dtype_match": true,
+      "atol": 0.025,
+      "max_abs_error_vs_fp32": 0.0006738901138305664,
+      "max_abs_error_vs_naive": 0.0
+    },
+    "sdpa": {
+      "status": "PASS",
+      "finite": true,
+      "shape_and_dtype_match": true,
+      "atol": 0.025,
+      "max_abs_error_vs_fp32": 0.0006738901138305664,
+      "max_abs_error_vs_naive": 0.0
+    }
+  },
+  {
+    "shape": [
+      1,
+      1,
+      32
+    ],
+    "causal": true,
+    "seed": 0,
+    "naive": {
+      "status": "PASS",
+      "finite": true,
+      "shape_and_dtype_match": true,
+      "atol": 0.025,
+      "max_abs_error_vs_fp32": 0.0004888772964477539,
+      "max_abs_error_vs_naive": 0.0
+    },
+    "sdpa": {
+      "status": "PASS",
+      "finite": true,
+      "shape_and_dtype_match": true,
+      "atol": 0.025,
+      "max_abs_error_vs_fp32": 0.0004888772964477539,
+      "max_abs_error_vs_naive": 0.0
+    }
+  },
+  {
+    "shape": [
+      1,
+      1,
+      32
+    ],
+    "causal": true,
+    "seed": 17,
+    "naive": {
+      "status": "PASS",
+      "finite": true,
+      "shape_and_dtype_match": true,
+      "atol": 0.025,
+      "max_abs_error_vs_fp32": 0.0006738901138305664,
+      "max_abs_error_vs_naive": 0.0
+    },
+    "sdpa": {
+      "status": "PASS",
+      "finite": true,
+      "shape_and_dtype_match": true,
+      "atol": 0.025,
+      "max_abs_error_vs_fp32": 0.0006738901138305664,
+      "max_abs_error_vs_naive": 0.0
+    }
+  },
+  {
+    "shape": [
+      2,
+      17,
+      64
+    ],
+    "causal": false,
+    "seed": 0,
+    "naive": {
+      "status": "PASS",
+      "finite": true,
+      "shape_and_dtype_match": true,
+      "atol": 0.025,
+      "max_abs_error_vs_fp32": 0.0010925531387329102,
+      "max_abs_error_vs_naive": 0.0
+    },
+    "sdpa": {
+      "status": "PASS",
+      "finite": true,
+      "shape_and_dtype_match": true,
+      "atol": 0.025,
+      "max_abs_error_vs_fp32": 0.0006455779075622559,
+      "max_abs_error_vs_naive": 0.0009765625
+    }
+  },
+  {
+    "shape": [
+      2,
+      17,
+      64
+    ],
+    "causal": false,
+    "seed": 17,
+    "naive": {
+      "status": "PASS",
+      "finite": true,
+      "shape_and_dtype_match": true,
+      "atol": 0.025,
+      "max_abs_error_vs_fp32": 0.001324683427810669,
+      "max_abs_error_vs_naive": 0.0
+    },
+    "sdpa": {
+      "status": "PASS",
+      "finite": true,
+      "shape_and_dtype_match": true,
+      "atol": 0.025,
+      "max_abs_error_vs_fp32": 0.0007333159446716309,
+      "max_abs_error_vs_naive": 0.0009765625
+    }
+  },
+  {
+    "shape": [
+      2,
+      17,
+      64
+    ],
+    "causal": true,
+    "seed": 0,
+    "naive": {
+      "status": "PASS",
+      "finite": true,
+      "shape_and_dtype_match": true,
+      "atol": 0.025,
+      "max_abs_error_vs_fp32": 0.0016331672668457031,
+      "max_abs_error_vs_naive": 0.0
+    },
+    "sdpa": {
+      "status": "PASS",
+      "finite": true,
+      "shape_and_dtype_match": true,
+      "atol": 0.025,
+      "max_abs_error_vs_fp32": 0.001265406608581543,
+      "max_abs_error_vs_naive": 0.0009765625
+    }
+  },
+  {
+    "shape": [
+      2,
+      17,
+      64
+    ],
+    "causal": true,
+    "seed": 17,
+    "naive": {
+      "status": "PASS",
+      "finite": true,
+      "shape_and_dtype_match": true,
+      "atol": 0.025,
+      "max_abs_error_vs_fp32": 0.00167083740234375,
+      "max_abs_error_vs_naive": 0.0
+    },
+    "sdpa": {
+      "status": "PASS",
+      "finite": true,
+      "shape_and_dtype_match": true,
+      "atol": 0.025,
+      "max_abs_error_vs_fp32": 0.0009444952011108398,
+      "max_abs_error_vs_naive": 0.001953125
+    }
+  },
+  {
+    "shape": [
+      1,
+      33,
+      128
+    ],
+    "causal": false,
+    "seed": 0,
+    "naive": {
+      "status": "PASS",
+      "finite": true,
+      "shape_and_dtype_match": true,
+      "atol": 0.025,
+      "max_abs_error_vs_fp32": 0.0017619132995605469,
+      "max_abs_error_vs_naive": 0.0
+    },
+    "sdpa": {
+      "status": "PASS",
+      "finite": true,
+      "shape_and_dtype_match": true,
+      "atol": 0.025,
+      "max_abs_error_vs_fp32": 0.0005469769239425659,
+      "max_abs_error_vs_naive": 0.001953125
+    }
+  },
+  {
+    "shape": [
+      1,
+      33,
+      128
+    ],
+    "causal": false,
+    "seed": 17,
+    "naive": {
+      "status": "PASS",
+      "finite": true,
+      "shape_and_dtype_match": true,
+      "atol": 0.025,
+      "max_abs_error_vs_fp32": 0.0008229613304138184,
+      "max_abs_error_vs_naive": 0.0
+    },
+    "sdpa": {
+      "status": "PASS",
+      "finite": true,
+      "shape_and_dtype_match": true,
+      "atol": 0.025,
+      "max_abs_error_vs_fp32": 0.000644683837890625,
+      "max_abs_error_vs_naive": 0.0009765625
+    }
+  },
+  {
+    "shape": [
+      1,
+      33,
+      128
+    ],
+    "causal": true,
+    "seed": 0,
+    "naive": {
+      "status": "PASS",
+      "finite": true,
+      "shape_and_dtype_match": true,
+      "atol": 0.025,
+      "max_abs_error_vs_fp32": 0.001349806785583496,
+      "max_abs_error_vs_naive": 0.0
+    },
+    "sdpa": {
+      "status": "PASS",
+      "finite": true,
+      "shape_and_dtype_match": true,
+      "atol": 0.025,
+      "max_abs_error_vs_fp32": 0.0010960102081298828,
+      "max_abs_error_vs_naive": 0.00146484375
+    }
+  },
+  {
+    "shape": [
+      1,
+      33,
+      128
+    ],
+    "causal": true,
+    "seed": 17,
+    "naive": {
+      "status": "PASS",
+      "finite": true,
+      "shape_and_dtype_match": true,
+      "atol": 0.025,
+      "max_abs_error_vs_fp32": 0.0012047886848449707,
+      "max_abs_error_vs_naive": 0.0
+    },
+    "sdpa": {
+      "status": "PASS",
+      "finite": true,
+      "shape_and_dtype_match": true,
+      "atol": 0.025,
+      "max_abs_error_vs_fp32": 0.0011501312255859375,
+      "max_abs_error_vs_naive": 0.0009765625
+    }
+  }
+]

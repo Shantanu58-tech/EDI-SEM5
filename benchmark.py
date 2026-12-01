@@ -10,7 +10,7 @@ Run: python benchmark.py
 Requires: torch with CUDA, triton. The raw CUDA extension (cuda_ext/) is
 optional -- if it is not built, that row is simply skipped.
 
-Notes on measurement fairness (see PROJECT_PLAN.md "systems/benchmarking lead"):
+Measurement methodology:
   * every timing loops `iters` times after `warmup` iterations and syncs
     before/after, so one-off launch and autotune costs are excluded;
   * peak memory is reset *immediately before* the timed loop so the reported
@@ -42,10 +42,12 @@ def flops_for_attention(batch, heads, seq_len, head_dim):
     return 4 * batch * heads * (seq_len ** 2) * head_dim
 
 
+@torch.inference_mode()
 def benchmark_fn(fn, *args, warmup=10, iters=50):
     for _ in range(warmup):
         fn(*args)
     torch.cuda.synchronize()
+    baseline_bytes = torch.cuda.memory_allocated()
     torch.cuda.reset_peak_memory_stats()
 
     start = time.perf_counter()
@@ -54,21 +56,21 @@ def benchmark_fn(fn, *args, warmup=10, iters=50):
     torch.cuda.synchronize()
     elapsed = (time.perf_counter() - start) / iters
 
-    peak_mem_mb = torch.cuda.max_memory_allocated() / (1024 ** 2)
+    peak_mem_mb = (torch.cuda.max_memory_allocated() - baseline_bytes) / (1024 ** 2)
     return elapsed, peak_mem_mb
 
 
-    def run():
-        # Detect the optional hand-written CUDA extension lazily -- resolving
-        # cuda_ext.HAS_EXT can trigger a JIT build, which we only want to pay
-        # for on a real GPU run, not at import time.
-        try:
-            import cuda_ext
-            has_cuda_ext = bool(cuda_ext.HAS_EXT)
-        except Exception:
-            has_cuda_ext = False
+def run():
+    # Detect the optional hand-written CUDA extension lazily -- resolving
+    # cuda_ext.HAS_EXT can trigger a JIT build, which we only want to pay
+    # for on a real GPU run, not at import time.
+    try:
+        import cuda_ext
+        has_cuda_ext = bool(cuda_ext.HAS_EXT)
+    except Exception:
+        has_cuda_ext = False
 
-        assert torch.cuda.is_available(), "Benchmark requires a CUDA GPU."
+    assert torch.cuda.is_available(), "Benchmark requires a CUDA GPU."
     device = "cuda"
     batch, heads = 4, 8
     head_dim = 64
@@ -95,8 +97,8 @@ def benchmark_fn(fn, *args, warmup=10, iters=50):
     # attention implementation" at the granularity it implies. Built once
     # (embed_dim = heads * head_dim) and reused across sequence lengths.
     embed_dim = heads * head_dim
-    qkv_proj = QKVProjection(embed_dim, heads).to(device)
-    out_proj = OutputProjection(embed_dim).to(device)
+    qkv_proj = QKVProjection(embed_dim, heads).to(device=device, dtype=torch.float16)
+    out_proj = OutputProjection(embed_dim).to(device=device, dtype=torch.float16)
 
     def flops_e2e(batch, seq_len, heads, head_dim, embed_dim):
         # QKV projection: 2 * B * N * (E * 3E); output projection: 2 * B * N * E^2;
@@ -127,8 +129,8 @@ def benchmark_fn(fn, *args, warmup=10, iters=50):
             fused_kernel = lambda q, k, v, causal=False: fused_attention(q, k, v, causal=causal)
 
         e2e_impls = [
-            ("naive e2e (fp32)",
-             lambda x=x: naive_attention_module(x.float(), qkv_proj, naive_attention, out_proj)),
+            ("naive e2e",
+             lambda x=x: naive_attention_module(x, qkv_proj, naive_attention, out_proj)),
             ("fused e2e (fp16)",
              lambda x=x: fused_attention_module(x, qkv_proj, fused_kernel, out_proj)),
         ]

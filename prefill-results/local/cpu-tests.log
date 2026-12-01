@@ -1,0 +1,9 @@
+test_cpu_baselines_against_fp32 (__main__.PrefillTests.test_cpu_baselines_against_fp32) ... ok
+test_cuda_paths_on_nondefault_stream (__main__.PrefillTests.test_cuda_paths_on_nondefault_stream) ... skipped 'GPU stream check UNVERIFIED without CUDA'
+test_rejects_unsupported_inputs (__main__.PrefillTests.test_rejects_unsupported_inputs) ... ok
+test_uniform_attention_and_wo (__main__.PrefillTests.test_uniform_attention_and_wo) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.527s
+
+OK (skipped=1)

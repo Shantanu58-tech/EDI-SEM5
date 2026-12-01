@@ -1,0 +1,19 @@
+services:
+  caddy:
+    image: caddy:2
+    depends_on:
+      - prefill
+    environment:
+      PREFILL_DOMAIN: "${PREFILL_DOMAIN:?Set PREFILL_DOMAIN to a DNS name for this host}"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  caddy-config:

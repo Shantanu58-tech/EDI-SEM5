@@ -1,7 +1,7 @@
 """
 triton_fused_attention_sparse.py
 
-Addresses Gap 3 in RESEARCH_GAPS.md: FlashAttention-style fusion is IO-aware
+Addresses Gap 3 in PROJECT_REFERENCE.md: FlashAttention-style fusion is IO-aware
 but not FLOP-aware -- it still computes the full O(N^2) score matrix, it just
 never writes it to HBM. On compute-constrained hardware at long context
 lengths, the FLOPs themselves become the bottleneck, which pure IO-awareness
@@ -72,34 +72,18 @@ def _fused_attn_sparse_fwd_kernel(
     # comes from, not just the memory-traffic reduction FlashAttention
     # already gives.
     #
-    # These must be plain Python ints: `window`, `pid_m` and the BLOCK_*
-    # sizes are known at compile time, and `seq_len` is a runtime int, so
-    # the min/max below are evaluated on the host before the loop is
-    # unrolled. Passing tile bounds through `tl.*` would make them device
-    # values and the `range()` below would fail to materialize.
     tile_start = pid_m * BLOCK_M
     tile_end = tile_start + BLOCK_M
-    window_lo = max(0, tile_start - window)
-    window_hi = min(seq_len, tile_end + window)
+    window_lo = tl.maximum(0, tile_start - window)
+    window_hi = tl.minimum(seq_len, tile_end + window)
     if CAUSAL:
-        window_hi = min(window_hi, tile_end)
+        window_hi = tl.minimum(window_hi, tile_end)
 
-    # --- pass 1: the local window range ---
-    # Only iterate the blocks that can overlap [window_lo, window_hi); this
-    # skips the (mostly empty) far-away K/V blocks entirely. `window`, the
-    # BLOCK_* sizes and `seq_len` are all Python ints here (seq_len is a
-    # runtime scalar passed as a plain int), so `range` iterates on the host
-    # and every block starting offset is a compile-time-known Python int --
-    # do NOT wrap `start_n` in tl.multiple_of()/tl.arange-based ops, which
-    # would turn it into a device tensor and break `range`.
-    # Pass 1 visits only blocks at/after `first_global_block`. Global tokens
-    # occupy positions [0, num_global); any global block that starts before
-    # `first_global_block` would overlap a window block, and keeping the two
-    # passes strictly disjoint is what guarantees each global key is seen
-    # exactly once (visiting it in both passes would double-count it in the
-    # softmax normalizer l_i and skew every row).
-    first_global_block = ((min(num_global, seq_len) + BLOCK_N - 1) // BLOCK_N) * BLOCK_N
-    first_block = max((window_lo // BLOCK_N) * BLOCK_N, first_global_block)
+    # Assign each key tile to exactly one pass. The last global tile can
+    # contain local keys after the global prefix.
+    global_hi = tl.minimum(num_global, seq_len)
+    global_tile_end = ((global_hi + BLOCK_N - 1) // BLOCK_N) * BLOCK_N
+    first_block = tl.maximum((window_lo // BLOCK_N) * BLOCK_N, global_tile_end)
 
     # --- pass 1: the local window range (non-global blocks only) ---
     for start_n in range(first_block, window_hi, BLOCK_N):
@@ -123,8 +107,9 @@ def _fused_attn_sparse_fwd_kernel(
 
         m_ij = tl.max(s, axis=1)
         m_new = tl.maximum(m_i, m_ij)
-        alpha = tl.exp(m_i - m_new)
-        p = tl.exp(s - m_new[:, None])
+        m_safe = tl.where(m_new == float("-inf"), 0.0, m_new)
+        alpha = tl.exp(m_i - m_safe)
+        p = tl.exp(s - m_safe[:, None])
 
         l_i = l_i * alpha + tl.sum(p, axis=1)
         acc = acc * alpha[:, None]
@@ -132,11 +117,7 @@ def _fused_attn_sparse_fwd_kernel(
         m_i = m_new
 
     # --- pass 2: the global-token block(s) ---
-    # Covers every block fully below `first_global_block`, i.e. exactly the
-    # global blocks pass 1 skipped; disjoint by construction, so each global
-    # key is counted once. A query whose window never reaches the globals
-    # still attends to them here.
-    global_hi = min(num_global, seq_len)
+    # Keep the union of global and local keys in the prefix tiles.
     for start_n in range(0, global_hi, BLOCK_N):
         offs_n = start_n + tl.arange(0, BLOCK_N)
         k_ptrs = K_ptr + k_offset + offs_n[:, None] * stride_kn + offs_d[None, :] * stride_kd
@@ -148,7 +129,9 @@ def _fused_attn_sparse_fwd_kernel(
         s = tl.dot(q, tl.trans(k)) * sm_scale
 
         is_global = offs_n[None, :] < num_global
-        keep = is_global
+        in_window = (offs_n[None, :] >= offs_m[:, None] - window) & (
+            offs_n[None, :] <= offs_m[:, None] + window)
+        keep = is_global | in_window
         if CAUSAL:
             keep = keep & (offs_m[:, None] >= offs_n[None, :])
         keep = keep & (offs_n[None, :] < seq_len)
@@ -157,8 +140,9 @@ def _fused_attn_sparse_fwd_kernel(
 
         m_ij = tl.max(s, axis=1)
         m_new = tl.maximum(m_i, m_ij)
-        alpha = tl.exp(m_i - m_new)
-        p = tl.exp(s - m_new[:, None])
+        m_safe = tl.where(m_new == float("-inf"), 0.0, m_new)
+        alpha = tl.exp(m_i - m_safe)
+        p = tl.exp(s - m_safe[:, None])
 
         l_i = l_i * alpha + tl.sum(p, axis=1)
         acc = acc * alpha[:, None]
@@ -181,15 +165,16 @@ def fused_attention_sparse(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor,
     window:     each query attends to keys within +/- `window` positions.
     num_global: the first `num_global` keys are attended to by every query.
     """
-    assert q.is_cuda and q.dtype == torch.float16
+    assert q.is_cuda and q.device == k.device == v.device and q.dtype == torch.float16
     assert q.dtype == k.dtype == v.dtype, "q, k, v must share a dtype"
     assert q.shape == k.shape == v.shape, "q, k, v must share (B, H, N, D)"
     batch, heads, seq_len, head_dim = q.shape
     assert head_dim in (32, 64, 128)
+    assert window >= 0 and num_global >= 0
 
     o = torch.empty_like(q)
-    # Zero first: rows past seq_len in the last Q tile are not stored.
-    o.zero_()
+    if o.numel() == 0:
+        return o
     sm_scale = 1.0 / math.sqrt(head_dim)
     grid = (triton.cdiv(seq_len, block_m), batch * heads)
 
@@ -223,10 +208,7 @@ def masked_reference(q, k, v, window, num_global, causal=False):
     scale = 1.0 / math.sqrt(head_dim)
     seq_len = q.shape[-2]
 
-    # Compute the scores and the mask fill in fp32: q.float() is fp32, and
-    # fp16 cannot represent -inf for the fill value, so masking before the
-    # upcast would silently produce -65504 and corrupt the reference. Build
-    # the scores in fp32, mask there, then softmax in fp32.
+    # Compute scores and softmax in fp32 for the numerical reference.
     scores = torch.matmul(q.float(), k.float().transpose(-2, -1)) * scale
     keep = local_global_keep_mask(seq_len, window, num_global,
                                   causal=causal, device=q.device)

@@ -32,6 +32,7 @@
 #include <cuda.h>
 #include <cuda_runtime.h>
 #include <ATen/cuda/CUDAContext.h>
+#include <c10/cuda/CUDAGuard.h>
 #include <math.h>
 #include <float.h>
 
@@ -143,7 +144,13 @@ torch::Tensor fused_attention_forward(
     torch::Tensor q, torch::Tensor k, torch::Tensor v, bool causal)
 {
     CHECK_INPUT(q); CHECK_INPUT(k); CHECK_INPUT(v);
-    TORCH_CHECK(q.scalar_type() == torch::kFloat32, "this reference kernel expects fp32 input");
+    TORCH_CHECK(q.dim() == 4 && q.sizes() == k.sizes() && q.sizes() == v.sizes(),
+                "q, k, and v must share shape (B, H, N, D)");
+    TORCH_CHECK(q.device() == k.device() && q.device() == v.device(),
+                "q, k, and v must be on the same CUDA device");
+    TORCH_CHECK(q.scalar_type() == torch::kFloat32 && k.scalar_type() == torch::kFloat32 &&
+                v.scalar_type() == torch::kFloat32, "q, k, and v must be fp32");
+    const c10::cuda::CUDAGuard device_guard(q.device());
 
     const int batch = q.size(0);
     const int heads = q.size(1);
@@ -151,6 +158,7 @@ torch::Tensor fused_attention_forward(
     const int head_dim = q.size(3);
 
     auto o = torch::empty_like(q);
+    if (o.numel() == 0) return o;
     const float sm_scale = 1.0f / sqrtf((float)head_dim);
 
     constexpr int BLOCK_M = 64;

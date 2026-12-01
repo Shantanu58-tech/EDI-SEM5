@@ -1,7 +1,7 @@
 """
 autotuner.py
 
-Addresses Gap 1 / Gap 2 in RESEARCH_GAPS.md: published fused kernels hard-code
+Addresses Gap 1 / Gap 2 in PROJECT_REFERENCE.md: published fused kernels hard-code
 tile sizes for one specific (usually datacenter) GPU. This module makes tile
 selection a function of the GPU actually detected at runtime, so the same
 kernel code stays fast (or at least valid) across very different SRAM

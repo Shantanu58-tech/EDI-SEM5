@@ -77,11 +77,8 @@ def _fused_attn_fwd_kernel(
     acc = tl.zeros((BLOCK_M, HEAD_DIM), dtype=tl.float32)              # running (unnormalized) output
 
     # A causal query block never needs to look past its own last row.
-    # `hi` is a Python int when CAUSAL is a compile-time constexpr -- the
-    # kernel is re-specialized per CAUSAL value, so this branch is resolved
-    # at compile time rather than producing a masked scalar.
     if CAUSAL:
-        hi = min(seq_len, (pid_m + 1) * BLOCK_M)
+        hi = tl.minimum(seq_len, (pid_m + 1) * BLOCK_M)
     else:
         hi = seq_len
 
@@ -128,29 +125,29 @@ def _fused_attn_fwd_kernel(
 def fused_attention(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor,
                      causal: bool = False,
                      block_m: int = 64, block_n: int = 64,
-                     num_warps: int = 4, num_stages: int = 2) -> torch.Tensor:
+                     num_warps: int = 4, num_stages: int = 2, *,
+                     out: torch.Tensor | None = None) -> torch.Tensor:
     """
-    q, k, v: (batch, heads, seq_len, head_dim), fp16, contiguous, CUDA.
+    q, k, v: (batch, heads, seq_len, head_dim), fp16, CUDA.
     Returns: (batch, heads, seq_len, head_dim), fp16.
 
     `num_warps`/`num_stages` are exposed so autotuner.py's winning config is
     actually applied when the kernel is called -- otherwise the autotuner
     would search over num_warps and then have it silently ignored.
+    An optional non-overlapping destination permits token-major output.
     """
-    assert q.is_cuda and q.dtype == torch.float16
+    assert q.is_cuda and q.device == k.device == v.device
+    assert q.dtype == k.dtype == v.dtype == torch.float16
     assert q.shape == k.shape == v.shape, "q, k, v must share (B, H, N, D)"
-    assert q.is_contiguous() and k.is_contiguous() and v.is_contiguous(), \
-        "inputs must be contiguous (call .contiguous() first)"
     batch, heads, seq_len, head_dim = q.shape
     assert head_dim in (32, 64, 128), "pick a power-of-2 head_dim for this kernel"
 
-    o = torch.empty_like(q)
+    o = torch.empty_like(q) if out is None else out
+    assert o.shape == q.shape and o.dtype == q.dtype and o.device == q.device
     sm_scale = 1.0 / math.sqrt(head_dim)
 
-    # Rows past seq_len within the last Q tile are never stored (q_mask guards
-    # the store), but zero the buffer up front so a non-multiple-of-BLOCK_M
-    # sequence length can never surface uninitialized memory.
-    o.zero_()
+    if o.numel() == 0:
+        return o
 
     grid = (triton.cdiv(seq_len, block_m), batch * heads)
 

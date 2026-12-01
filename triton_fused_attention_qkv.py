@@ -1,53 +1,8 @@
-"""
-triton_fused_attention_qkv.py
+"""Fused single-token query projection and attention over a supplied KV cache.
 
-Addresses the literal "QKV projection + softmax + output" objective in the
-problem statement -- specifically the ONE regime where fusing QKV projection
-into the attention kernel genuinely pays off, and where leaving it as a
-separate cuBLAS GEMM (the design decision made everywhere else in this
-project) is the wrong call.
-
-Why the split is right for prefill but wrong for decode
--------------------------------------------------------
-The rest of this project keeps QKV projection as a separate, unfused GEMM
-(see baseline_attention.QKVProjection and README "Design decision"). That is
-correct for **prefill-shaped** workloads (batch >= 1, seq >= 512): the
-projection is a large dense GEMM that is compute-bound and that cuBLAS already
-runs near peak, while the attention core is memory-bound. Fusing a
-compute-bound op into a memory-bound kernel removes no HBM traffic, so there
-is nothing to gain.
-
-**Low-batch decode (batch=1, seq=1) is the exception.** During autoregressive
-generation each step projects a *single* token: `x @ W_qkv` with x of shape
-(1, 1, E) degenerates from a GEMM into a **GEMV**, and the cost is dominated
-by *reading the weight matrix* W_qkv from HBM -- not by the arithmetic. The
-roofline flips: the projection is now memory-bound on the weights, and the
-attention itself is trivially cheap (one query against a KV cache). Writing
-Q/K/V out to HBM and immediately reading them back in a second kernel is a
-pure round-trip cost with no reuse to amortize it. This is the same fusion
-that whole-model serving kernels (e.g. FlashFormer-style designs) perform:
-they fuse RMSNorm + RoPE + QKV projection and feed the result straight into
-the attention kernel.
-
-Scope of this kernel (be honest about it)
------------------------------------------
-This is a **demonstration** of the decode fusion, not a production decode
-kernel. Concretely:
-
-  * It targets the batch=1, seq_len=1 decode step with a KV cache supplied
-    by the caller as K, V of shape (1, H, S_kv, D) (S_kv = prompt + generated
-    length so far).
-  * QKV projection is fused in as an `x @ W` GEMV using tl.dot on a
-    (1, E) x (E, 3E) reduction, with W_qkv passed as a (E, 3E) weight matrix.
-  * It does NOT implement RoPE or RMSNorm (the cited designs fuse those too);
-    those are noted as the natural next step, not silently skipped.
-  * It writes the attention *output* projection as a second fused GEMV is NOT
-    done here either -- output projection is left to the caller so this kernel
-    stays a focused, testable unit. See RESEARCH_GAPS.md Gap 5.
-
-Correctness contract: with the same weights, this kernel's output must match
-`QKVProjection -> attention -> (no output proj)` computed the unfused way,
-within fp16 tolerance.
+The public function accepts combined [Wq | Wk | Wv] weights for compatibility.
+It reads Wq and uses the caller's existing K/V tensors. Cache updates and
+output projection are performed by the caller.
 """
 
 import math
@@ -66,88 +21,59 @@ def _fused_qkv_attn_decode_kernel(
     stride_w_e, stride_w_c,
     stride_kh, stride_kn, stride_kd,
     stride_vh, stride_vn, stride_vd,
-    stride_oh, stride_om, stride_od,
-    num_heads, seq_kv,
+    stride_oh, stride_od,
+    seq_kv,
     sm_scale,
     HEAD_DIM: tl.constexpr,
     EMBED_DIM: tl.constexpr,
     BLOCK_N: tl.constexpr,
 ):
-    """
-    One program per (head). Grid = (num_heads,).
-
-    Step 1: compute this head's q, k_new, v_new by a GEMV against W_qkv.
-            W_qkv is laid out (E, 3E) = [Wq | Wk | Wv], each (E, E).
-            q  = x @ Wq            (1, D) for head h: rows h*D..(h+1)*D of the
-                                     (E,) result, i.e. columns h*D..(h+1)*D of Wq.
-            k_new, v_new are this step's K/V, appended logically to the cache.
-            We only need q for the attention; k_new/v_new are written back by
-            the caller's cache update (left out of scope here -- see docstring).
-    Step 2: online-softmax attention of the single q row against the cached
-            K, V (this is the seq=1 decode attention).
-    Step 3: write the (1, D) result for this head.
-    """
     head = tl.program_id(0)
+    offs_d = tl.arange(0, HEAD_DIM)
+    offs_n = tl.arange(0, BLOCK_N)
+    proj_rows = tl.arange(0, 32)
+    q_cols = head * HEAD_DIM + offs_d
 
-    offs_e = tl.arange(0, EMBED_DIM)          # embedding index for the GEMV
-    offs_d = tl.arange(0, HEAD_DIM)           # head-dim index
-    offs_n = tl.arange(0, BLOCK_N)            # key index within a K/V block
+    q = tl.zeros((HEAD_DIM,), dtype=tl.float32)
+    for start_e in range(0, EMBED_DIM, 32):
+        rows = start_e + proj_rows
+        x = tl.load(X_ptr + rows, rows < EMBED_DIM, other=0).to(tl.float32)
+        w = tl.load(W_ptr + rows[:, None] * stride_w_e + q_cols[None, :] * stride_w_c,
+                    rows[:, None] < EMBED_DIM, other=0).to(tl.float32)
+        q += tl.sum(x[:, None] * w, axis=0)
+    q = q.to(tl.float16).to(tl.float32)
 
-    # --- Step 1: fused QKV projection (GEMV) for this head ---
-    # x is (1, E); Wq column block for head h is rows (all E) x cols
-    # [head*HEAD_DIM : (head+1)*HEAD_DIM]. Compute q = x @ W[:, q_slice].
-    x = tl.load(X_ptr + offs_e)               # (E,)
-    q_col0 = head * HEAD_DIM
-    wq_ptrs = W_ptr + offs_e[:, None] * stride_w_e + (q_col0 + offs_d)[None, :] * stride_w_c
-    wq = tl.load(wq_ptrs)                      # (E, HEAD_DIM)
-    # GEMV via a (1, E) x (E, HEAD_DIM) dot so Triton uses the tensor-core path.
-    q = tl.dot(x[None, :], wq)                # (1, HEAD_DIM)
-    q = q * sm_scale
-
-    # --- Step 2: decode attention of this single query vs the KV cache ---
-    m_i = tl.full((1,), value=float("-inf"), dtype=tl.float32)
-    l_i = tl.zeros((1,), dtype=tl.float32)
-    acc = tl.zeros((1, HEAD_DIM), dtype=tl.float32)
-
+    m_i = float("-inf")
+    l_i = 0.0
+    acc = tl.zeros((HEAD_DIM,), dtype=tl.float32)
     k_base = K_ptr + head * stride_kh
     v_base = V_ptr + head * stride_vh
 
     for start_n in range(0, seq_kv, BLOCK_N):
-        start_n = tl.multiple_of(start_n, BLOCK_N)
         cols = start_n + offs_n
-        kv_mask = cols[:, None] < seq_kv
-
+        keep = cols < seq_kv
         k = tl.load(k_base + cols[:, None] * stride_kn + offs_d[None, :] * stride_kd,
-                    mask=kv_mask, other=0.0)   # (BLOCK_N, D)
+                    keep[:, None], other=0).to(tl.float32)
         v = tl.load(v_base + cols[:, None] * stride_vn + offs_d[None, :] * stride_vd,
-                    mask=kv_mask, other=0.0)
+                    keep[:, None], other=0).to(tl.float32)
+        scores = tl.sum(k * q[None, :], axis=1) * sm_scale
+        scores = tl.where(keep, scores, float("-inf"))
 
-        s = tl.dot(q, tl.trans(k))             # (1, BLOCK_N)
-        s = tl.where(cols[None, :] < seq_kv, s, float("-inf"))
-
-        m_ij = tl.max(s, axis=1)
-        m_new = tl.maximum(m_i, m_ij)
+        m_new = tl.maximum(m_i, tl.max(scores, axis=0))
         alpha = tl.exp(m_i - m_new)
-        p = tl.exp(s - m_new[:, None])
-
-        l_i = l_i * alpha + tl.sum(p, axis=1)
-        acc = acc * alpha[:, None]
-        acc += tl.dot(p.to(v.dtype), v)
+        p = tl.exp(scores - m_new)
+        l_i = l_i * alpha + tl.sum(p, axis=0)
+        acc = acc * alpha + tl.sum(p[:, None] * v, axis=0)
         m_i = m_new
 
-    l_safe = tl.where(l_i == 0, 1.0, l_i)
-    acc = acc / l_safe[:, None]
-
-    o_base = O_ptr + head * stride_oh
-    o_ptrs = o_base + offs_d[None, :] * stride_od
-    tl.store(o_ptrs, acc.to(tl.float16))
+    tl.store(O_ptr + head * stride_oh + offs_d * stride_od, acc / l_i)
 
 
 def fused_qkv_attention_decode(x, w_qkv, k_cache, v_cache, num_heads: int,
                                head_dim: int, block_n: int = 64,
                                num_warps: int = 4, num_stages: int = 2):
     """
-    Decode-step fused QKV-projection + attention.
+    Decode-step fused query projection and attention.
 
     x:        (1, 1, E)       fp16, CUDA  -- the single new token's hidden state
     w_qkv:    (E, 3E)         fp16, CUDA  -- combined QKV weight, [Wq | Wk | Wv]
@@ -157,13 +83,16 @@ def fused_qkv_attention_decode(x, w_qkv, k_cache, v_cache, num_heads: int,
 
     Returns: (1, H, 1, D) fp16 attention output, before the output projection.
     """
-    assert x.is_cuda and w_qkv.is_cuda and k_cache.is_cuda and v_cache.is_cuda
-    assert x.dtype == torch.float16 and w_qkv.dtype == torch.float16
-    assert x.shape[0] == 1 and x.shape[1] == 1, "this kernel is the seq=1 decode step"
+    assert x.is_cuda and x.device == w_qkv.device == k_cache.device == v_cache.device
+    assert x.dtype == w_qkv.dtype == k_cache.dtype == v_cache.dtype == torch.float16
+    assert x.ndim == 3 and x.shape[:2] == (1, 1), "this kernel is the seq=1 decode step"
     embed_dim = x.shape[-1]
+    assert num_heads > 0 and head_dim > 0 and head_dim & (head_dim - 1) == 0
+    assert block_n > 0 and block_n & (block_n - 1) == 0
     assert num_heads * head_dim == embed_dim, "num_heads * head_dim must equal embed_dim"
     assert w_qkv.shape == (embed_dim, 3 * embed_dim), "w_qkv must be (E, 3E)"
-    assert k_cache.shape[0] == 1 and k_cache.shape[1] == num_heads
+    assert k_cache.ndim == 4 and k_cache.shape == v_cache.shape
+    assert k_cache.shape[:2] == (1, num_heads) and k_cache.shape[-1] == head_dim
     seq_kv = k_cache.shape[2]
 
     x = x.contiguous()
@@ -172,7 +101,8 @@ def fused_qkv_attention_decode(x, w_qkv, k_cache, v_cache, num_heads: int,
     v_cache = v_cache.contiguous()
 
     o = torch.empty((1, num_heads, 1, head_dim), device=x.device, dtype=torch.float16)
-    o.zero_()
+    if seq_kv == 0:
+        return o.zero_()
     sm_scale = 1.0 / math.sqrt(head_dim)
 
     grid = (num_heads,)
@@ -181,8 +111,8 @@ def fused_qkv_attention_decode(x, w_qkv, k_cache, v_cache, num_heads: int,
         w_qkv.stride(0), w_qkv.stride(1),
         k_cache.stride(1), k_cache.stride(2), k_cache.stride(3),
         v_cache.stride(1), v_cache.stride(2), v_cache.stride(3),
-        o.stride(1), o.stride(2), o.stride(3),
-        num_heads, seq_kv,
+        o.stride(1), o.stride(3),
+        seq_kv,
         sm_scale,
         HEAD_DIM=head_dim, EMBED_DIM=embed_dim, BLOCK_N=block_n,
         num_warps=num_warps, num_stages=num_stages,

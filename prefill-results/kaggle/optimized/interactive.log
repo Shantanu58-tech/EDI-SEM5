@@ -1,0 +1,365 @@
+PyTorch: 2.11.0+cu130 CUDA: 13.0
+Kaggle GPU: Tesla T4
+=== Paired GPU run: original ===
+/usr/local/lib/python3.13/dist-packages/torch/profiler/profiler.py:224: UserWarning: Warning: Profiler clears events at the end of each cycle.Only events from the current cycle will be reported.To keep events across cycles, set acc_events=True.
+  _warn_once(
+benchmark (1, 16, 32) causal=False seed=0 naive PASS max_abs_vs_fp32=0.0010659098625183105 atol=0.025
+  63271 tokens/s, median=0.2529 ms, p95=0.3076 ms, n=100
+benchmark (1, 16, 32) causal=False seed=0 sdpa PASS max_abs_vs_fp32=0.000881195068359375 atol=0.025
+  91291 tokens/s, median=0.1753 ms, p95=0.2235 ms, n=100
+benchmark (1, 16, 32) causal=False seed=0 strict PASS max_abs_vs_fp32=0.0007796436548233032 atol=0.025
+  355745 tokens/s, median=0.0450 ms, p95=0.0672 ms, n=100
+benchmark (1, 16, 32) causal=False seed=0 triton PASS max_abs_vs_fp32=0.000881195068359375 atol=0.025
+  62925 tokens/s, median=0.2543 ms, p95=0.4542 ms, n=100
+  sdpa / naive throughput ratio: 1.443x
+  strict / naive throughput ratio: 5.623x
+  triton / naive throughput ratio: 0.995x
+benchmark (1, 16, 32) causal=True seed=0 naive PASS max_abs_vs_fp32=0.0018925666809082031 atol=0.025
+  55729 tokens/s, median=0.2871 ms, p95=0.3352 ms, n=100
+benchmark (1, 16, 32) causal=True seed=0 sdpa PASS max_abs_vs_fp32=0.001407623291015625 atol=0.025
+  91058 tokens/s, median=0.1757 ms, p95=0.2199 ms, n=100
+benchmark (1, 16, 32) causal=True seed=0 strict PASS max_abs_vs_fp32=0.001407623291015625 atol=0.025
+  376648 tokens/s, median=0.0425 ms, p95=0.0656 ms, n=100
+benchmark (1, 16, 32) causal=True seed=0 triton PASS max_abs_vs_fp32=0.001407623291015625 atol=0.025
+  65419 tokens/s, median=0.2446 ms, p95=0.2878 ms, n=100
+  sdpa / naive throughput ratio: 1.634x
+  strict / naive throughput ratio: 6.759x
+  triton / naive throughput ratio: 1.174x
+benchmark (1, 65, 64) causal=False seed=0 naive PASS max_abs_vs_fp32=0.0008295178413391113 atol=0.025
+  209364 tokens/s, median=0.3105 ms, p95=0.3612 ms, n=100
+benchmark (1, 65, 64) causal=False seed=0 sdpa PASS max_abs_vs_fp32=0.0006659626960754395 atol=0.025
+  369150 tokens/s, median=0.1761 ms, p95=0.2289 ms, n=100
+benchmark (1, 65, 64) causal=False seed=0 strict PASS max_abs_vs_fp32=0.0006659626960754395 atol=0.025
+  749124 tokens/s, median=0.0868 ms, p95=0.0888 ms, n=100
+benchmark (1, 65, 64) causal=False seed=0 triton PASS max_abs_vs_fp32=0.0006659626960754395 atol=0.025
+  255134 tokens/s, median=0.2548 ms, p95=0.3016 ms, n=100
+  sdpa / naive throughput ratio: 1.763x
+  strict / naive throughput ratio: 3.578x
+  triton / naive throughput ratio: 1.219x
+benchmark (1, 65, 64) causal=True seed=0 naive PASS max_abs_vs_fp32=0.0010811090469360352 atol=0.025
+  195529 tokens/s, median=0.3324 ms, p95=0.3873 ms, n=100
+benchmark (1, 65, 64) causal=True seed=0 sdpa PASS max_abs_vs_fp32=0.000948786735534668 atol=0.025
+  388347 tokens/s, median=0.1674 ms, p95=0.2138 ms, n=100
+benchmark (1, 65, 64) causal=True seed=0 strict PASS max_abs_vs_fp32=0.0007435083389282227 atol=0.025
+  744593 tokens/s, median=0.0873 ms, p95=0.0876 ms, n=100
+benchmark (1, 65, 64) causal=True seed=0 triton PASS max_abs_vs_fp32=0.000948786735534668 atol=0.025
+  253795 tokens/s, median=0.2561 ms, p95=0.3113 ms, n=100
+  sdpa / naive throughput ratio: 1.986x
+  strict / naive throughput ratio: 3.808x
+  triton / naive throughput ratio: 1.298x
+benchmark (4, 128, 64) causal=False seed=0 naive PASS max_abs_vs_fp32=0.0014066696166992188 atol=0.025
+  1422475 tokens/s, median=0.3599 ms, p95=0.4275 ms, n=100
+benchmark (4, 128, 64) causal=False seed=0 sdpa PASS max_abs_vs_fp32=0.0014066696166992188 atol=0.025
+  3001876 tokens/s, median=0.1706 ms, p95=0.2199 ms, n=100
+benchmark (4, 128, 64) causal=False seed=0 strict PASS max_abs_vs_fp32=0.0012041330337524414 atol=0.025
+  3004131 tokens/s, median=0.1704 ms, p95=0.1733 ms, n=100
+benchmark (4, 128, 64) causal=False seed=0 triton PASS max_abs_vs_fp32=0.0014066696166992188 atol=0.025
+  2021861 tokens/s, median=0.2532 ms, p95=0.3292 ms, n=100
+  sdpa / naive throughput ratio: 2.110x
+  strict / naive throughput ratio: 2.112x
+  triton / naive throughput ratio: 1.421x
+benchmark (4, 128, 64) causal=True seed=0 naive PASS max_abs_vs_fp32=0.0016350746154785156 atol=0.025
+  1330395 tokens/s, median=0.3848 ms, p95=0.4402 ms, n=100
+benchmark (4, 128, 64) causal=True seed=0 sdpa PASS max_abs_vs_fp32=0.0012235641479492188 atol=0.025
+  3008933 tokens/s, median=0.1702 ms, p95=0.1981 ms, n=100
+benchmark (4, 128, 64) causal=True seed=0 strict PASS max_abs_vs_fp32=0.001096487045288086 atol=0.025
+  3255341 tokens/s, median=0.1573 ms, p95=0.1585 ms, n=100
+benchmark (4, 128, 64) causal=True seed=0 triton PASS max_abs_vs_fp32=0.0012235641479492188 atol=0.025
+  1983389 tokens/s, median=0.2581 ms, p95=0.3395 ms, n=100
+  sdpa / naive throughput ratio: 2.262x
+  strict / naive throughput ratio: 2.447x
+  triton / naive throughput ratio: 1.491x
+benchmark (4, 257, 128) causal=False seed=0 naive PASS max_abs_vs_fp32=0.0009354352951049805 atol=0.025
+  2799564 tokens/s, median=0.3672 ms, p95=0.4070 ms, n=100
+benchmark (4, 257, 128) causal=False seed=0 sdpa PASS max_abs_vs_fp32=0.00037598609924316406 atol=0.025
+  5710096 tokens/s, median=0.1800 ms, p95=0.2153 ms, n=100
+benchmark (4, 257, 128) causal=False seed=0 strict PASS max_abs_vs_fp32=0.00042498111724853516 atol=0.025
+  1008476 tokens/s, median=1.0194 ms, p95=1.6659 ms, n=100
+benchmark (4, 257, 128) causal=False seed=0 triton PASS max_abs_vs_fp32=0.00042498111724853516 atol=0.025
+  3758409 tokens/s, median=0.2735 ms, p95=0.3308 ms, n=100
+  sdpa / naive throughput ratio: 2.040x
+  strict / naive throughput ratio: 0.360x
+  triton / naive throughput ratio: 1.342x
+benchmark (4, 257, 128) causal=True seed=0 naive PASS max_abs_vs_fp32=0.0012978315353393555 atol=0.025
+  2536618 tokens/s, median=0.4053 ms, p95=0.4679 ms, n=100
+benchmark (4, 257, 128) causal=True seed=0 sdpa PASS max_abs_vs_fp32=0.0010513067245483398 atol=0.025
+  5926575 tokens/s, median=0.1735 ms, p95=0.2245 ms, n=100
+benchmark (4, 257, 128) causal=True seed=0 strict PASS max_abs_vs_fp32=0.0010485649108886719 atol=0.025
+  2385992 tokens/s, median=0.4308 ms, p95=0.4449 ms, n=100
+benchmark (4, 257, 128) causal=True seed=0 triton PASS max_abs_vs_fp32=0.0010513067245483398 atol=0.025
+  3662638 tokens/s, median=0.2807 ms, p95=0.3861 ms, n=100
+  sdpa / naive throughput ratio: 2.336x
+  strict / naive throughput ratio: 0.941x
+  triton / naive throughput ratio: 1.444x
+benchmark (8, 512, 128) causal=False seed=0 naive PASS max_abs_vs_fp32=0.002156496047973633 atol=0.025
+  6730997 tokens/s, median=0.6085 ms, p95=0.6205 ms, n=100
+benchmark (8, 512, 128) causal=False seed=0 sdpa PASS max_abs_vs_fp32=0.0013216733932495117 atol=0.025
+  22027190 tokens/s, median=0.1860 ms, p95=0.2621 ms, n=100
+benchmark (8, 512, 128) causal=False seed=0 strict PASS max_abs_vs_fp32=0.0013216733932495117 atol=0.025
+  1057694 tokens/s, median=3.8726 ms, p95=3.9425 ms, n=100
+benchmark (8, 512, 128) causal=False seed=0 triton PASS max_abs_vs_fp32=0.0013216733932495117 atol=0.025
+  4626200 tokens/s, median=0.8854 ms, p95=0.8866 ms, n=100
+  sdpa / naive throughput ratio: 3.273x
+  strict / naive throughput ratio: 0.157x
+  triton / naive throughput ratio: 0.687x
+benchmark (8, 512, 128) causal=True seed=0 naive PASS max_abs_vs_fp32=0.0017344355583190918 atol=0.025
+  5259806 tokens/s, median=0.7787 ms, p95=0.7820 ms, n=100
+benchmark (8, 512, 128) causal=True seed=0 sdpa PASS max_abs_vs_fp32=0.0018532276153564453 atol=0.025
+  21759456 tokens/s, median=0.1882 ms, p95=0.2844 ms, n=100
+benchmark (8, 512, 128) causal=True seed=0 strict PASS max_abs_vs_fp32=0.0018532276153564453 atol=0.025
+  1886973 tokens/s, median=2.1707 ms, p95=2.2252 ms, n=100
+benchmark (8, 512, 128) causal=True seed=0 triton PASS max_abs_vs_fp32=0.0018532276153564453 atol=0.025
+  7874742 tokens/s, median=0.5201 ms, p95=0.5349 ms, n=100
+  sdpa / naive throughput ratio: 4.137x
+  strict / naive throughput ratio: 0.359x
+  triton / naive throughput ratio: 1.497x
+=== Paired GPU run: candidate ===
+test_cpu_baselines_against_fp32 (__main__.PrefillTests.test_cpu_baselines_against_fp32) ... ok
+test_cuda_paths_on_nondefault_stream (__main__.PrefillTests.test_cuda_paths_on_nondefault_stream) ... ok
+test_rejects_unsupported_inputs (__main__.PrefillTests.test_rejects_unsupported_inputs) ... ok
+test_uniform_attention_and_wo (__main__.PrefillTests.test_uniform_attention_and_wo) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 70.548s
+
+OK
+check (1, 1, 32) causal=False seed=0 naive PASS max_abs_vs_fp32=0.0014071464538574219 atol=0.025
+check (1, 1, 32) causal=False seed=0 sdpa PASS max_abs_vs_fp32=0.0014071464538574219 atol=0.025
+check (1, 1, 32) causal=False seed=0 strict PASS max_abs_vs_fp32=0.0014071464538574219 atol=0.025
+check (1, 1, 32) causal=False seed=0 triton PASS max_abs_vs_fp32=0.0014071464538574219 atol=0.025
+check (1, 1, 32) causal=False seed=17 naive PASS max_abs_vs_fp32=0.000504910945892334 atol=0.025
+check (1, 1, 32) causal=False seed=17 sdpa PASS max_abs_vs_fp32=0.000504910945892334 atol=0.025
+check (1, 1, 32) causal=False seed=17 strict PASS max_abs_vs_fp32=0.000504910945892334 atol=0.025
+check (1, 1, 32) causal=False seed=17 triton PASS max_abs_vs_fp32=0.000504910945892334 atol=0.025
+check (1, 1, 32) causal=True seed=0 naive PASS max_abs_vs_fp32=0.0014071464538574219 atol=0.025
+check (1, 1, 32) causal=True seed=0 sdpa PASS max_abs_vs_fp32=0.0014071464538574219 atol=0.025
+check (1, 1, 32) causal=True seed=0 strict PASS max_abs_vs_fp32=0.0014071464538574219 atol=0.025
+check (1, 1, 32) causal=True seed=0 triton PASS max_abs_vs_fp32=0.0014071464538574219 atol=0.025
+check (1, 1, 32) causal=True seed=17 naive PASS max_abs_vs_fp32=0.000504910945892334 atol=0.025
+check (1, 1, 32) causal=True seed=17 sdpa PASS max_abs_vs_fp32=0.000504910945892334 atol=0.025
+check (1, 1, 32) causal=True seed=17 strict PASS max_abs_vs_fp32=0.000504910945892334 atol=0.025
+check (1, 1, 32) causal=True seed=17 triton PASS max_abs_vs_fp32=0.000504910945892334 atol=0.025
+check (2, 15, 64) causal=False seed=0 naive PASS max_abs_vs_fp32=0.0012466907501220703 atol=0.025
+check (2, 15, 64) causal=False seed=0 sdpa PASS max_abs_vs_fp32=0.0012466907501220703 atol=0.025
+check (2, 15, 64) causal=False seed=0 strict PASS max_abs_vs_fp32=0.0012466907501220703 atol=0.025
+check (2, 15, 64) causal=False seed=0 triton PASS max_abs_vs_fp32=0.0012466907501220703 atol=0.025
+check (2, 15, 64) causal=False seed=17 naive PASS max_abs_vs_fp32=0.0009495168924331665 atol=0.025
+check (2, 15, 64) causal=False seed=17 sdpa PASS max_abs_vs_fp32=0.0009495168924331665 atol=0.025
+check (2, 15, 64) causal=False seed=17 strict PASS max_abs_vs_fp32=0.0009495168924331665 atol=0.025
+check (2, 15, 64) causal=False seed=17 triton PASS max_abs_vs_fp32=0.0009495168924331665 atol=0.025
+check (2, 15, 64) causal=True seed=0 naive PASS max_abs_vs_fp32=0.0013402104377746582 atol=0.025
+check (2, 15, 64) causal=True seed=0 sdpa PASS max_abs_vs_fp32=0.0012292861938476562 atol=0.025
+check (2, 15, 64) causal=True seed=0 strict PASS max_abs_vs_fp32=0.0012292861938476562 atol=0.025
+check (2, 15, 64) causal=True seed=0 triton PASS max_abs_vs_fp32=0.0012292861938476562 atol=0.025
+check (2, 15, 64) causal=True seed=17 naive PASS max_abs_vs_fp32=0.0010974407196044922 atol=0.025
+check (2, 15, 64) causal=True seed=17 sdpa PASS max_abs_vs_fp32=0.0012840554118156433 atol=0.025
+check (2, 15, 64) causal=True seed=17 strict PASS max_abs_vs_fp32=0.0011619850993156433 atol=0.025
+check (2, 15, 64) causal=True seed=17 triton PASS max_abs_vs_fp32=0.0012840554118156433 atol=0.025
+check (1, 16, 128) causal=False seed=0 naive PASS max_abs_vs_fp32=0.0015666484832763672 atol=0.025
+check (1, 16, 128) causal=False seed=0 sdpa PASS max_abs_vs_fp32=0.0007256269454956055 atol=0.025
+check (1, 16, 128) causal=False seed=0 strict PASS max_abs_vs_fp32=0.0005914568901062012 atol=0.025
+check (1, 16, 128) causal=False seed=0 triton PASS max_abs_vs_fp32=0.0007256269454956055 atol=0.025
+check (1, 16, 128) causal=False seed=17 naive PASS max_abs_vs_fp32=0.0009481906890869141 atol=0.025
+check (1, 16, 128) causal=False seed=17 sdpa PASS max_abs_vs_fp32=0.0006549358367919922 atol=0.025
+check (1, 16, 128) causal=False seed=17 strict PASS max_abs_vs_fp32=0.0006549358367919922 atol=0.025
+check (1, 16, 128) causal=False seed=17 triton PASS max_abs_vs_fp32=0.0006549358367919922 atol=0.025
+check (1, 16, 128) causal=True seed=0 naive PASS max_abs_vs_fp32=0.0012004375457763672 atol=0.025
+check (1, 16, 128) causal=True seed=0 sdpa PASS max_abs_vs_fp32=0.0010489225387573242 atol=0.025
+check (1, 16, 128) causal=True seed=0 strict PASS max_abs_vs_fp32=0.0010489225387573242 atol=0.025
+check (1, 16, 128) causal=True seed=0 triton PASS max_abs_vs_fp32=0.0010489225387573242 atol=0.025
+check (1, 16, 128) causal=True seed=17 naive PASS max_abs_vs_fp32=0.0010733604431152344 atol=0.025
+check (1, 16, 128) causal=True seed=17 sdpa PASS max_abs_vs_fp32=0.0010733604431152344 atol=0.025
+check (1, 16, 128) causal=True seed=17 strict PASS max_abs_vs_fp32=0.0010733604431152344 atol=0.025
+check (1, 16, 128) causal=True seed=17 triton PASS max_abs_vs_fp32=0.0010733604431152344 atol=0.025
+check (2, 17, 32) causal=False seed=0 naive PASS max_abs_vs_fp32=0.0019986629486083984 atol=0.025
+check (2, 17, 32) causal=False seed=0 sdpa PASS max_abs_vs_fp32=0.0017426013946533203 atol=0.025
+/usr/local/lib/python3.13/dist-packages/torch/profiler/profiler.py:224: UserWarning: Warning: Profiler clears events at the end of each cycle.Only events from the current cycle will be reported.To keep events across cycles, set acc_events=True.
+  _warn_once(
+check (2, 17, 32) causal=False seed=0 strict PASS max_abs_vs_fp32=0.0017426013946533203 atol=0.025
+check (2, 17, 32) causal=False seed=0 triton PASS max_abs_vs_fp32=0.0017426013946533203 atol=0.025
+check (2, 17, 32) causal=False seed=17 naive PASS max_abs_vs_fp32=0.001184225082397461 atol=0.025
+check (2, 17, 32) causal=False seed=17 sdpa PASS max_abs_vs_fp32=0.0005523562431335449 atol=0.025
+check (2, 17, 32) causal=False seed=17 strict PASS max_abs_vs_fp32=0.0005483627319335938 atol=0.025
+check (2, 17, 32) causal=False seed=17 triton PASS max_abs_vs_fp32=0.0005523562431335449 atol=0.025
+check (2, 17, 32) causal=True seed=0 naive PASS max_abs_vs_fp32=0.0018925666809082031 atol=0.025
+check (2, 17, 32) causal=True seed=0 sdpa PASS max_abs_vs_fp32=0.0014073848724365234 atol=0.025
+check (2, 17, 32) causal=True seed=0 strict PASS max_abs_vs_fp32=0.0014073848724365234 atol=0.025
+check (2, 17, 32) causal=True seed=0 triton PASS max_abs_vs_fp32=0.0014073848724365234 atol=0.025
+check (2, 17, 32) causal=True seed=17 naive PASS max_abs_vs_fp32=0.0011266469955444336 atol=0.025
+check (2, 17, 32) causal=True seed=17 sdpa PASS max_abs_vs_fp32=0.0007683038711547852 atol=0.025
+check (2, 17, 32) causal=True seed=17 strict PASS max_abs_vs_fp32=0.0008029937744140625 atol=0.025
+check (2, 17, 32) causal=True seed=17 triton PASS max_abs_vs_fp32=0.0007683038711547852 atol=0.025
+check (2, 33, 64) causal=False seed=0 naive PASS max_abs_vs_fp32=0.0012885332107543945 atol=0.025
+check (2, 33, 64) causal=False seed=0 sdpa PASS max_abs_vs_fp32=0.0008249282836914062 atol=0.025
+check (2, 33, 64) causal=False seed=0 strict PASS max_abs_vs_fp32=0.0008249282836914062 atol=0.025
+check (2, 33, 64) causal=False seed=0 triton PASS max_abs_vs_fp32=0.0008249282836914062 atol=0.025
+check (2, 33, 64) causal=False seed=17 naive PASS max_abs_vs_fp32=0.0008782148361206055 atol=0.025
+check (2, 33, 64) causal=False seed=17 sdpa PASS max_abs_vs_fp32=0.0006222724914550781 atol=0.025
+check (2, 33, 64) causal=False seed=17 strict PASS max_abs_vs_fp32=0.0006222724914550781 atol=0.025
+check (2, 33, 64) causal=False seed=17 triton PASS max_abs_vs_fp32=0.0006222724914550781 atol=0.025
+check (2, 33, 64) causal=True seed=0 naive PASS max_abs_vs_fp32=0.0011646747589111328 atol=0.025
+check (2, 33, 64) causal=True seed=0 sdpa PASS max_abs_vs_fp32=0.0009860992431640625 atol=0.025
+check (2, 33, 64) causal=True seed=0 strict PASS max_abs_vs_fp32=0.0009353160858154297 atol=0.025
+check (2, 33, 64) causal=True seed=0 triton PASS max_abs_vs_fp32=0.0009860992431640625 atol=0.025
+check (2, 33, 64) causal=True seed=17 naive PASS max_abs_vs_fp32=0.0010074377059936523 atol=0.025
+check (2, 33, 64) causal=True seed=17 sdpa PASS max_abs_vs_fp32=0.0008542537689208984 atol=0.025
+check (2, 33, 64) causal=True seed=17 strict PASS max_abs_vs_fp32=0.0008542537689208984 atol=0.025
+check (2, 33, 64) causal=True seed=17 triton PASS max_abs_vs_fp32=0.0008542537689208984 atol=0.025
+check (1, 65, 128) causal=False seed=0 naive PASS max_abs_vs_fp32=0.0012965202331542969 atol=0.025
+check (1, 65, 128) causal=False seed=0 sdpa PASS max_abs_vs_fp32=0.0006128549575805664 atol=0.025
+check (1, 65, 128) causal=False seed=0 strict PASS max_abs_vs_fp32=0.000630602240562439 atol=0.025
+check (1, 65, 128) causal=False seed=0 triton PASS max_abs_vs_fp32=0.000630602240562439 atol=0.025
+check (1, 65, 128) causal=False seed=17 naive PASS max_abs_vs_fp32=0.0006909370422363281 atol=0.025
+check (1, 65, 128) causal=False seed=17 sdpa PASS max_abs_vs_fp32=0.0004369020462036133 atol=0.025
+check (1, 65, 128) causal=False seed=17 strict PASS max_abs_vs_fp32=0.00040671229362487793 atol=0.025
+check (1, 65, 128) causal=False seed=17 triton PASS max_abs_vs_fp32=0.0005052387714385986 atol=0.025
+check (1, 65, 128) causal=True seed=0 naive PASS max_abs_vs_fp32=0.0012978315353393555 atol=0.025
+check (1, 65, 128) causal=True seed=0 sdpa PASS max_abs_vs_fp32=0.001049041748046875 atol=0.025
+check (1, 65, 128) causal=True seed=0 strict PASS max_abs_vs_fp32=0.001049041748046875 atol=0.025
+check (1, 65, 128) causal=True seed=0 triton PASS max_abs_vs_fp32=0.001049041748046875 atol=0.025
+check (1, 65, 128) causal=True seed=17 naive PASS max_abs_vs_fp32=0.0010733604431152344 atol=0.025
+check (1, 65, 128) causal=True seed=17 sdpa PASS max_abs_vs_fp32=0.0010733604431152344 atol=0.025
+check (1, 65, 128) causal=True seed=17 strict PASS max_abs_vs_fp32=0.0010733604431152344 atol=0.025
+check (1, 65, 128) causal=True seed=17 triton PASS max_abs_vs_fp32=0.0010733604431152344 atol=0.025
+check (4, 256, 128) causal=False seed=0 naive PASS max_abs_vs_fp32=0.0010497570037841797 atol=0.025
+check (4, 256, 128) causal=False seed=0 sdpa PASS max_abs_vs_fp32=0.00037986040115356445 atol=0.025
+check (4, 256, 128) causal=False seed=0 strict PASS max_abs_vs_fp32=0.0004898905754089355 atol=0.025
+check (4, 256, 128) causal=False seed=0 triton PASS max_abs_vs_fp32=0.00037986040115356445 atol=0.025
+check (4, 256, 128) causal=False seed=17 naive PASS max_abs_vs_fp32=0.0008923262357711792 atol=0.025
+check (4, 256, 128) causal=False seed=17 sdpa PASS max_abs_vs_fp32=0.0005056858062744141 atol=0.025
+check (4, 256, 128) causal=False seed=17 strict PASS max_abs_vs_fp32=0.0005056858062744141 atol=0.025
+check (4, 256, 128) causal=False seed=17 triton PASS max_abs_vs_fp32=0.0005056858062744141 atol=0.025
+check (4, 256, 128) causal=True seed=0 naive PASS max_abs_vs_fp32=0.001554727554321289 atol=0.025
+check (4, 256, 128) causal=True seed=0 sdpa PASS max_abs_vs_fp32=0.0010716915130615234 atol=0.025
+check (4, 256, 128) causal=True seed=0 strict PASS max_abs_vs_fp32=0.0010716915130615234 atol=0.025
+check (4, 256, 128) causal=True seed=0 triton PASS max_abs_vs_fp32=0.0010716915130615234 atol=0.025
+check (4, 256, 128) causal=True seed=17 naive PASS max_abs_vs_fp32=0.0015605688095092773 atol=0.025
+check (4, 256, 128) causal=True seed=17 sdpa PASS max_abs_vs_fp32=0.0011283159255981445 atol=0.025
+check (4, 256, 128) causal=True seed=17 strict PASS max_abs_vs_fp32=0.0011283159255981445 atol=0.025
+check (4, 256, 128) causal=True seed=17 triton PASS max_abs_vs_fp32=0.0011283159255981445 atol=0.025
+check (4, 257, 128) causal=False seed=0 naive PASS max_abs_vs_fp32=0.0009354352951049805 atol=0.025
+check (4, 257, 128) causal=False seed=0 sdpa PASS max_abs_vs_fp32=0.00037598609924316406 atol=0.025
+check (4, 257, 128) causal=False seed=0 strict PASS max_abs_vs_fp32=0.00042498111724853516 atol=0.025
+check (4, 257, 128) causal=False seed=0 triton PASS max_abs_vs_fp32=0.00042498111724853516 atol=0.025
+check (4, 257, 128) causal=False seed=17 naive PASS max_abs_vs_fp32=0.0007546842098236084 atol=0.025
+check (4, 257, 128) causal=False seed=17 sdpa PASS max_abs_vs_fp32=0.00055694580078125 atol=0.025
+check (4, 257, 128) causal=False seed=17 strict PASS max_abs_vs_fp32=0.00055694580078125 atol=0.025
+check (4, 257, 128) causal=False seed=17 triton PASS max_abs_vs_fp32=0.00055694580078125 atol=0.025
+check (4, 257, 128) causal=True seed=0 naive PASS max_abs_vs_fp32=0.0012978315353393555 atol=0.025
+check (4, 257, 128) causal=True seed=0 sdpa PASS max_abs_vs_fp32=0.0010513067245483398 atol=0.025
+check (4, 257, 128) causal=True seed=0 strict PASS max_abs_vs_fp32=0.0010513067245483398 atol=0.025
+check (4, 257, 128) causal=True seed=0 triton PASS max_abs_vs_fp32=0.0010513067245483398 atol=0.025
+check (4, 257, 128) causal=True seed=17 naive PASS max_abs_vs_fp32=0.0012052059173583984 atol=0.025
+check (4, 257, 128) causal=True seed=17 sdpa PASS max_abs_vs_fp32=0.0010979175567626953 atol=0.025
+check (4, 257, 128) causal=True seed=17 strict PASS max_abs_vs_fp32=0.0010979175567626953 atol=0.025
+check (4, 257, 128) causal=True seed=17 triton PASS max_abs_vs_fp32=0.0010979175567626953 atol=0.025
+benchmark (1, 16, 32) causal=False seed=0 naive PASS max_abs_vs_fp32=0.0010659098625183105 atol=0.025
+  56284 tokens/s, median=0.2843 ms, p95=0.3405 ms, n=100
+benchmark (1, 16, 32) causal=False seed=0 sdpa PASS max_abs_vs_fp32=0.000881195068359375 atol=0.025
+  77489 tokens/s, median=0.2065 ms, p95=0.3061 ms, n=100
+benchmark (1, 16, 32) causal=False seed=0 strict PASS max_abs_vs_fp32=0.0007796436548233032 atol=0.025
+  312402 tokens/s, median=0.0512 ms, p95=0.1279 ms, n=100
+benchmark (1, 16, 32) causal=False seed=0 triton PASS max_abs_vs_fp32=0.000881195068359375 atol=0.025
+  56057 tokens/s, median=0.2854 ms, p95=0.3513 ms, n=100
+  sdpa / naive throughput ratio: 1.377x
+  strict / naive throughput ratio: 5.550x
+  triton / naive throughput ratio: 0.996x
+benchmark (1, 16, 32) causal=True seed=0 naive PASS max_abs_vs_fp32=0.0018925666809082031 atol=0.025
+  48407 tokens/s, median=0.3305 ms, p95=0.3770 ms, n=100
+benchmark (1, 16, 32) causal=True seed=0 sdpa PASS max_abs_vs_fp32=0.001407623291015625 atol=0.025
+  81520 tokens/s, median=0.1963 ms, p95=0.2454 ms, n=100
+benchmark (1, 16, 32) causal=True seed=0 strict PASS max_abs_vs_fp32=0.001407623291015625 atol=0.025
+  328192 tokens/s, median=0.0488 ms, p95=0.0700 ms, n=100
+benchmark (1, 16, 32) causal=True seed=0 triton PASS max_abs_vs_fp32=0.001407623291015625 atol=0.025
+  55081 tokens/s, median=0.2905 ms, p95=0.3528 ms, n=100
+  sdpa / naive throughput ratio: 1.684x
+  strict / naive throughput ratio: 6.780x
+  triton / naive throughput ratio: 1.138x
+benchmark (1, 65, 64) causal=False seed=0 naive PASS max_abs_vs_fp32=0.0008295178413391113 atol=0.025
+  187748 tokens/s, median=0.3462 ms, p95=0.4008 ms, n=100
+benchmark (1, 65, 64) causal=False seed=0 sdpa PASS max_abs_vs_fp32=0.0006659626960754395 atol=0.025
+  352158 tokens/s, median=0.1846 ms, p95=0.2315 ms, n=100
+benchmark (1, 65, 64) causal=False seed=0 strict PASS max_abs_vs_fp32=0.0006659626960754395 atol=0.025
+  747333 tokens/s, median=0.0870 ms, p95=0.0885 ms, n=100
+benchmark (1, 65, 64) causal=False seed=0 triton PASS max_abs_vs_fp32=0.0006659626960754395 atol=0.025
+  240969 tokens/s, median=0.2697 ms, p95=0.3153 ms, n=100
+  sdpa / naive throughput ratio: 1.876x
+  strict / naive throughput ratio: 3.981x
+  triton / naive throughput ratio: 1.283x
+benchmark (1, 65, 64) causal=True seed=0 naive PASS max_abs_vs_fp32=0.0010811090469360352 atol=0.025
+  190468 tokens/s, median=0.3413 ms, p95=0.4048 ms, n=100
+benchmark (1, 65, 64) causal=True seed=0 sdpa PASS max_abs_vs_fp32=0.000948786735534668 atol=0.025
+  348922 tokens/s, median=0.1863 ms, p95=0.2260 ms, n=100
+benchmark (1, 65, 64) causal=True seed=0 strict PASS max_abs_vs_fp32=0.0007435083389282227 atol=0.025
+  745139 tokens/s, median=0.0872 ms, p95=0.0877 ms, n=100
+benchmark (1, 65, 64) causal=True seed=0 triton PASS max_abs_vs_fp32=0.000948786735534668 atol=0.025
+  243468 tokens/s, median=0.2670 ms, p95=0.3307 ms, n=100
+  sdpa / naive throughput ratio: 1.832x
+  strict / naive throughput ratio: 3.912x
+  triton / naive throughput ratio: 1.278x
+benchmark (4, 128, 64) causal=False seed=0 naive PASS max_abs_vs_fp32=0.0014066696166992188 atol=0.025
+  1412118 tokens/s, median=0.3626 ms, p95=0.4198 ms, n=100
+benchmark (4, 128, 64) causal=False seed=0 sdpa PASS max_abs_vs_fp32=0.0014066696166992188 atol=0.025
+  2718084 tokens/s, median=0.1884 ms, p95=0.2549 ms, n=100
+benchmark (4, 128, 64) causal=False seed=0 strict PASS max_abs_vs_fp32=0.0012041330337524414 atol=0.025
+  2983405 tokens/s, median=0.1716 ms, p95=0.1746 ms, n=100
+benchmark (4, 128, 64) causal=False seed=0 triton PASS max_abs_vs_fp32=0.0014066696166992188 atol=0.025
+  2001251 tokens/s, median=0.2558 ms, p95=0.2961 ms, n=100
+  sdpa / naive throughput ratio: 1.925x
+  strict / naive throughput ratio: 2.113x
+  triton / naive throughput ratio: 1.417x
+benchmark (4, 128, 64) causal=True seed=0 naive PASS max_abs_vs_fp32=0.0016350746154785156 atol=0.025
+  1306496 tokens/s, median=0.3919 ms, p95=0.4806 ms, n=100
+benchmark (4, 128, 64) causal=True seed=0 sdpa PASS max_abs_vs_fp32=0.0012235641479492188 atol=0.025
+  2558363 tokens/s, median=0.2001 ms, p95=0.2470 ms, n=100
+benchmark (4, 128, 64) causal=True seed=0 strict PASS max_abs_vs_fp32=0.001096487045288086 atol=0.025
+  3260648 tokens/s, median=0.1570 ms, p95=0.1583 ms, n=100
+benchmark (4, 128, 64) causal=True seed=0 triton PASS max_abs_vs_fp32=0.0012235641479492188 atol=0.025
+  1902950 tokens/s, median=0.2691 ms, p95=0.3256 ms, n=100
+  sdpa / naive throughput ratio: 1.958x
+  strict / naive throughput ratio: 2.496x
+  triton / naive throughput ratio: 1.457x
+benchmark (4, 257, 128) causal=False seed=0 naive PASS max_abs_vs_fp32=0.0009354352951049805 atol=0.025
+  2686823 tokens/s, median=0.3826 ms, p95=0.4348 ms, n=100
+benchmark (4, 257, 128) causal=False seed=0 sdpa PASS max_abs_vs_fp32=0.00037598609924316406 atol=0.025
+  5677801 tokens/s, median=0.1811 ms, p95=0.2226 ms, n=100
+benchmark (4, 257, 128) causal=False seed=0 strict PASS max_abs_vs_fp32=0.00042498111724853516 atol=0.025
+  1051538 tokens/s, median=0.9776 ms, p95=0.9788 ms, n=100
+benchmark (4, 257, 128) causal=False seed=0 triton PASS max_abs_vs_fp32=0.00042498111724853516 atol=0.025
+  2319495 tokens/s, median=0.4432 ms, p95=0.4446 ms, n=100
+  sdpa / naive throughput ratio: 2.113x
+  strict / naive throughput ratio: 0.391x
+  triton / naive throughput ratio: 0.863x
+benchmark (4, 257, 128) causal=True seed=0 naive PASS max_abs_vs_fp32=0.0012978315353393555 atol=0.025
+  2501655 tokens/s, median=0.4109 ms, p95=0.4625 ms, n=100
+benchmark (4, 257, 128) causal=True seed=0 sdpa PASS max_abs_vs_fp32=0.0010513067245483398 atol=0.025
+  5878854 tokens/s, median=0.1749 ms, p95=0.2290 ms, n=100
+benchmark (4, 257, 128) causal=True seed=0 strict PASS max_abs_vs_fp32=0.0010513067245483398 atol=0.025
+  2549907 tokens/s, median=0.4032 ms, p95=0.4038 ms, n=100
+benchmark (4, 257, 128) causal=True seed=0 triton PASS max_abs_vs_fp32=0.0010513067245483398 atol=0.025
+  3586580 tokens/s, median=0.2866 ms, p95=0.3730 ms, n=100
+  sdpa / naive throughput ratio: 2.350x
+  strict / naive throughput ratio: 1.019x
+  triton / naive throughput ratio: 1.434x
+benchmark (8, 512, 128) causal=False seed=0 naive PASS max_abs_vs_fp32=0.002156496047973633 atol=0.025
+  6693861 tokens/s, median=0.6119 ms, p95=0.6199 ms, n=100
+benchmark (8, 512, 128) causal=False seed=0 sdpa PASS max_abs_vs_fp32=0.0013216733932495117 atol=0.025
+  22181786 tokens/s, median=0.1847 ms, p95=0.2098 ms, n=100
+benchmark (8, 512, 128) causal=False seed=0 strict PASS max_abs_vs_fp32=0.0013216733932495117 atol=0.025
+  1596587 tokens/s, median=2.5655 ms, p95=2.5956 ms, n=100
+benchmark (8, 512, 128) causal=False seed=0 triton PASS max_abs_vs_fp32=0.0013216733932495117 atol=0.025
+  4610536 tokens/s, median=0.8884 ms, p95=0.8899 ms, n=100
+  sdpa / naive throughput ratio: 3.314x
+  strict / naive throughput ratio: 0.239x
+  triton / naive throughput ratio: 0.689x
+benchmark (8, 512, 128) causal=True seed=0 naive PASS max_abs_vs_fp32=0.0017344355583190918 atol=0.025
+  5248806 tokens/s, median=0.7804 ms, p95=0.8072 ms, n=100
+benchmark (8, 512, 128) causal=True seed=0 sdpa PASS max_abs_vs_fp32=0.0018532276153564453 atol=0.025
+  21854192 tokens/s, median=0.1874 ms, p95=0.2634 ms, n=100
+benchmark (8, 512, 128) causal=True seed=0 strict PASS max_abs_vs_fp32=0.0018532276153564453 atol=0.025
+  2741457 tokens/s, median=1.4941 ms, p95=1.5230 ms, n=100
+benchmark (8, 512, 128) causal=True seed=0 triton PASS max_abs_vs_fp32=0.0018532276153564453 atol=0.025
+  7818942 tokens/s, median=0.5239 ms, p95=0.5435 ms, n=100
+  sdpa / naive throughput ratio: 4.164x
+  strict / naive throughput ratio: 0.522x
+  triton / naive throughput ratio: 1.490x

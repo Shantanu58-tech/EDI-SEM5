@@ -60,10 +60,11 @@ def _resolve():
             name=_AOT_MODULE_NAME,
             sources=[
                 os.path.join(here, "fused_attention_kernel.cu"),
+                os.path.join(here, "prefill_kernel.cu"),
                 os.path.join(here, "binding.cpp"),
             ],
-            extra_cuda_cflags=["-O3", "--use_fast_math"],
-            extra_cflags=["-O3"],
+            extra_cuda_cflags=["-O3"],
+            extra_cflags=["/O2" if os.name == "nt" else "-O3"],
             verbose=False,
         )
         return _EXT, None
@@ -93,6 +94,14 @@ def forward(q, k, v, causal: bool = False):
     return load().forward(q, k, v, causal)
 
 
+def strict_prefill(x, wqkv, wo, causal: bool = False):
+    """Run the handwritten X-to-output prefill kernel on the current stream."""
+    ext = load()
+    if not hasattr(ext, "strict_prefill"):
+        raise RuntimeError("Rebuild fused_attention_cuda from this checkout for strict prefill.")
+    return ext.strict_prefill(x, wqkv, wo, causal)
+
+
 def __getattr__(name):
     # PEP 562 module-level __getattr__: only pay the build cost when someone
     # actually reaches for the extension, not on plain `import cuda_ext`.
@@ -106,4 +115,4 @@ def __getattr__(name):
 
 
 def __dir__():
-    return sorted(["forward", "load", "HAS_EXT", "ext", "error"])
+    return sorted(["forward", "strict_prefill", "load", "HAS_EXT", "ext", "error"])

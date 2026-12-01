@@ -1,0 +1,44 @@
+﻿NVRTC 13.5
+ptxas info    : 48 bytes gmem, 96 bytes cmem[4]
+ptxas info    : Compiling entry function '_ZN56_GLOBAL__N__00000000_17_prefill_device_cu_fd49c2b6_3101621strict_prefill_kernelILi64ELb1ELi1EEEvPK6__halfS3_S3_PS1_i' for 'sm_75'
+ptxas info    : Function properties for _ZN56_GLOBAL__N__00000000_17_prefill_device_cu_fd49c2b6_3101621strict_prefill_kernelILi64ELb1ELi1EEEvPK6__halfS3_S3_PS1_i
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 69 registers, used 1 barriers, 20864 bytes smem, 388 bytes cmem[0]
+ptxas info    : Compile time = 0.000 ms
+ptxas info    : Compiling entry function '_ZN56_GLOBAL__N__00000000_17_prefill_device_cu_fd49c2b6_3101621strict_prefill_kernelILi64ELb0ELi1EEEvPK6__halfS3_S3_PS1_i' for 'sm_75'
+ptxas info    : Function properties for _ZN56_GLOBAL__N__00000000_17_prefill_device_cu_fd49c2b6_3101621strict_prefill_kernelILi64ELb0ELi1EEEvPK6__halfS3_S3_PS1_i
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 64 registers, used 1 barriers, 20864 bytes smem, 388 bytes cmem[0]
+ptxas info    : Compile time = 0.000 ms
+ptxas info    : Compiling entry function '_ZN56_GLOBAL__N__00000000_17_prefill_device_cu_fd49c2b6_3101621strict_prefill_kernelILi32ELb1ELi1EEEvPK6__halfS3_S3_PS1_i' for 'sm_75'
+ptxas info    : Function properties for _ZN56_GLOBAL__N__00000000_17_prefill_device_cu_fd49c2b6_3101621strict_prefill_kernelILi32ELb1ELi1EEEvPK6__halfS3_S3_PS1_i
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 63 registers, used 1 barriers, 14528 bytes smem, 388 bytes cmem[0]
+ptxas info    : Compile time = 0.000 ms
+ptxas info    : Compiling entry function '_ZN56_GLOBAL__N__00000000_17_prefill_device_cu_fd49c2b6_3101621strict_prefill_kernelILi32ELb0ELi1EEEvPK6__halfS3_S3_PS1_i' for 'sm_75'
+ptxas info    : Function properties for _ZN56_GLOBAL__N__00000000_17_prefill_device_cu_fd49c2b6_3101621strict_prefill_kernelILi32ELb0ELi1EEEvPK6__halfS3_S3_PS1_i
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 64 registers, used 1 barriers, 14528 bytes smem, 388 bytes cmem[0]
+ptxas info    : Compile time = 0.000 ms
+ptxas info    : Compiling entry function '_ZN56_GLOBAL__N__00000000_17_prefill_device_cu_fd49c2b6_3101621strict_prefill_kernelILi128ELb1ELi2EEEvPK6__halfS3_S3_PS1_i' for 'sm_75'
+ptxas info    : Function properties for _ZN56_GLOBAL__N__00000000_17_prefill_device_cu_fd49c2b6_3101621strict_prefill_kernelILi128ELb1ELi2EEEvPK6__halfS3_S3_PS1_i
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 96 registers, used 1 barriers, 46592 bytes smem, 388 bytes cmem[0]
+ptxas info    : Compile time = 0.000 ms
+ptxas info    : Compiling entry function '_ZN56_GLOBAL__N__00000000_17_prefill_device_cu_fd49c2b6_3101621strict_prefill_kernelILi128ELb1ELi1EEEvPK6__halfS3_S3_PS1_i' for 'sm_75'
+ptxas info    : Function properties for _ZN56_GLOBAL__N__00000000_17_prefill_device_cu_fd49c2b6_3101621strict_prefill_kernelILi128ELb1ELi1EEEvPK6__halfS3_S3_PS1_i
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 64 registers, used 1 barriers, 33536 bytes smem, 388 bytes cmem[0]
+ptxas info    : Compile time = 0.000 ms
+ptxas info    : Compiling entry function '_ZN56_GLOBAL__N__00000000_17_prefill_device_cu_fd49c2b6_3101621strict_prefill_kernelILi128ELb0ELi2EEEvPK6__halfS3_S3_PS1_i' for 'sm_75'
+ptxas info    : Function properties for _ZN56_GLOBAL__N__00000000_17_prefill_device_cu_fd49c2b6_3101621strict_prefill_kernelILi128ELb0ELi2EEEvPK6__halfS3_S3_PS1_i
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 99 registers, used 1 barriers, 46592 bytes smem, 388 bytes cmem[0]
+ptxas info    : Compile time = 0.000 ms
+ptxas info    : Compiling entry function '_ZN56_GLOBAL__N__00000000_17_prefill_device_cu_fd49c2b6_3101621strict_prefill_kernelILi128ELb0ELi1EEEvPK6__halfS3_S3_PS1_i' for 'sm_75'
+ptxas info    : Function properties for _ZN56_GLOBAL__N__00000000_17_prefill_device_cu_fd49c2b6_3101621strict_prefill_kernelILi128ELb0ELi1EEEvPK6__halfS3_S3_PS1_i
+ptxas         .     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 64 registers, used 1 barriers, 33536 bytes smem, 388 bytes cmem[0]
+ptxas info    : Compile time = 0.000 ms
+
+PASS: eight strict prefill specializations compiled to sm_75 (263584 bytes).

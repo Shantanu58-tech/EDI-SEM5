@@ -21,11 +21,12 @@ setup(
             name="fused_attention_cuda",
             sources=[
                 os.path.join(_HERE, "fused_attention_kernel.cu"),
+                os.path.join(_HERE, "prefill_kernel.cu"),
                 os.path.join(_HERE, "binding.cpp"),
             ],
             extra_compile_args={
-                "cxx": ["-O3"],
-                "nvcc": ["-O3", "--use_fast_math"],
+                "cxx": ["/O2" if os.name == "nt" else "-O3"],
+                "nvcc": ["-O3"],
             },
         )
     ],

@@ -1,0 +1,6 @@
+{$PREFILL_DOMAIN} {
+    request_body {
+        max_size 2MiB
+    }
+    reverse_proxy prefill:8000
+}

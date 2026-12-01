@@ -1,0 +1,15 @@
+services:
+  prefill:
+    build: .
+    environment:
+      PREFILL_API_KEY: "${PREFILL_API_KEY:?Set PREFILL_API_KEY before starting the service}"
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

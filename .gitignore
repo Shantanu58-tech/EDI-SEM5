@@ -26,6 +26,8 @@ ui/report.html
 /kaggle_cred.txt
 /kaggle-prefill/
 /EDI-SEM5-final.zip
+/service-traffic.json
+/service-results/
 
 # Editor / OS
 .vscode/

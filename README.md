@@ -2,6 +2,136 @@
 
 The [submission summary](submission/SUBMISSION.txt), [Kaggle notebook](submission/custom-cuda-kernels-for-fused-attention.ipynb), and [benchmark results](#dense-prefill-results) provide a short overview and the evidence behind the measured speedups.
 
+## Self-hosted prefill service
+
+The service accepts HTTP requests and runs an attention prefill operation.
+Open `/docs` in a browser to send requests. Each request handles input
+sequence positions for one attention operation. The service counts those
+positions as input tokens and uses fixed demonstration weights. The two
+endpoints accept sample workloads or caller-supplied hidden-state tensors.
+
+### Run locally on a CPU
+
+Install Python 3.10 or later. Create and activate a virtual environment from
+the project directory. Install the CPU edition of PyTorch for this mode.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -r requirements-service.txt
+python serve_prefill.py --device cpu
+```
+
+On Linux or WSL, activate with `source .venv/bin/activate`. Open
+`http://127.0.0.1:8000/docs`, expand **POST /v1/demo**, select
+`naive` or `sdpa` for the backend, and click **Try it out** and **Execute**.
+CPU mode verifies the HTTP workflow and reports CPU timings. The CUDA and
+Triton endpoints require a GPU runtime.
+
+### Run locally with CUDA
+
+On an NVIDIA host, use Linux or WSL2 with an NVIDIA driver visible to it.
+Check with `nvidia-smi`. Install a CUDA-enabled PyTorch build and a matching
+CUDA toolkit with `nvcc`, a C++ compiler, and Ninja. Install the service
+requirements in that environment and start the GPU worker.
+
+```bash
+python -m pip install -r requirements-service.txt
+python serve_prefill.py --device cuda
+```
+
+The service warms up the four backends before returning ready from
+`/healthz`. The first run builds the CUDA extension. The Docker setup below
+includes the CUDA development toolkit and PyTorch.
+
+### Deploy on your own cloud GPU VM
+
+Use a Linux VM with an NVIDIA GPU and a driver that supports CUDA 13.0,
+Docker Engine with Compose, and the NVIDIA Container Toolkit. An L4 Compute
+Engine G2 VM is one option. The VM runs the service process and serves clients
+over HTTP. [Google Cloud GPU VMs](https://docs.cloud.google.com/compute/docs/gpus/create-vm-with-gpus) · [PyTorch CUDA image](https://hub.docker.com/r/pytorch/pytorch/tags?page=2)
+
+1. Copy or clone the repository onto the VM. Verify GPU access on the host
+   with `nvidia-smi` and in a CUDA container with the NVIDIA Docker runtime.
+2. Set a key in the VM shell and start the service. This configuration
+   binds port 8000 to loopback. The initial build and GPU warm-up can
+   take a few minutes.
+
+   ```bash
+   export PREFILL_API_KEY="$(openssl rand -hex 24)"
+   docker compose up -d --build
+   docker compose logs -f prefill
+   ```
+
+3. Confirm readiness from the VM with `curl http://127.0.0.1:8000/healthz`.
+   For an SSH-only demo, forward port 8000 with
+   `ssh -L 8000:127.0.0.1:8000 USER@VM_IP`, then use local `/docs`.
+4. To give reviewers a public HTTPS URL, point a DNS hostname at the VM,
+   allow inbound ports 80 and 443, and start the included TLS proxy.
+
+   ```bash
+   export PREFILL_DOMAIN=attention.example.com
+   docker compose -f compose.yaml -f compose.cloud.yaml up -d --build
+   curl -f "https://$PREFILL_DOMAIN/healthz"
+   ```
+
+   Share `https://YOUR_DOMAIN/docs` with reviewers. Share the API key
+   separately and enter it under **Authorize** in the browser UI. Keep
+   port 8000 on loopback and retain the configured API key across restarts.
+
+The service uses one worker and bounds the number of pending requests.
+Its per-backend counters are available at `GET /v1/stats` and reset
+when the process restarts.
+
+### Send requests and measure throughput
+
+Send a demo request or upload a contiguous little-endian FP16 tensor. The
+API supports batches from 1 to 8, sequence lengths from 1 to 1024, and widths
+of 32, 64, and 128. For `POST /v1/prefill`, supply exactly
+`2 × batch × tokens × width` bytes with `Content-Type: application/octet-stream`.
+The response body is an FP16 tensor of the same shape. Timing is in response
+headers. `POST /v1/demo` returns its measurements as JSON.
+
+From a separate client machine, set `PREFILL_API_KEY` to the deployment key
+and run the load client. Repeat with `--backend naive` for a matched baseline.
+Pass `--tensor FILE` to replay your own hidden states.
+
+```bash
+python load_prefill_service.py https://YOUR_DOMAIN --backend strict \
+  --batch 1 --tokens 128 --width 64 --requests 100 --concurrency 4 \
+  --output service-results/strict.json
+```
+
+The client records end-to-end HTTP p50, p95, and p99, including network
+travel, and counts successful input tokens across the full measured period.
+The response reports server-side elapsed time, queue wait, computation time,
+and the CUDA-event interval on GPU. Load-client results describe synthetic
+traffic unless you supply recorded inputs. Actual reviewer requests appear
+in the service counters.
+
+### Service validation
+
+The HTTP service ran on a private Tesla T4 session. Both paths completed
+40 requests at concurrency 4 with batch 1, sequence length 65, width 64,
+and causal attention. The load client and server ran on the same cloud
+host over loopback.
+
+| Path | HTTP p50 | HTTP p95 | Aggregate input tokens/sec |
+| --- | ---: | ---: | ---: |
+| Strict CUDA | 7.40 ms | 8.96 ms | 33,181 |
+| Naive PyTorch | 9.71 ms | 10.13 ms | 26,539 |
+
+These are synthetic HTTP measurements from the private GPU session.
+Internet latency and reviewer traffic can be measured after deploying to a
+public GPU host. The archive contains the request samples, logs, and
+service counters. [GPU HTTP evidence](prefill-results/service/gpu-loopback/prefill-evidence.zip)
+
+Run the local HTTP tests with
+`python -m pip install httpx` and `python tests/test_service.py`.
+See the [kernel results](#dense-prefill-results) for measurements taken
+inside the GPU benchmark process.
+
 ## Dense FP16 prefill
 
 `prefill.py` implements inference self-attention from hidden states through the

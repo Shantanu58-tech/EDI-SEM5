@@ -1,0 +1,271 @@
+{
+  "url": "http://127.0.0.1:63715",
+  "started_at": "2026-12-01T20:47:22.790691+00:00",
+  "workload": {
+    "backend": "naive",
+    "batch": 1,
+    "tokens": 65,
+    "width": 64,
+    "causal": true
+  },
+  "input": "caller_tensor",
+  "concurrency": 4,
+  "successes": 20,
+  "status_counts": {
+    "200": 20
+  },
+  "total_seconds": 0.2489212999935262,
+  "aggregate_input_tokens_per_second": 5222.534190661103,
+  "latency_ms": {
+    "http_ms": {
+      "p50": 46.995600016089156,
+      "p95": 60.24189997697249,
+      "p99": 61.5191999822855
+    },
+    "server_ms": {
+      "p50": 30.943699995987117,
+      "p95": 42.52449999330565,
+      "p99": 43.918700015638024
+    },
+    "gpu_ms": null,
+    "queue_ms": {
+      "p50": 20.341149996966124,
+      "p95": 30.711099971085787,
+      "p99": 30.802999972365797
+    }
+  },
+  "warmups": [
+    {
+      "index": 0,
+      "status": 200,
+      "http_ms": 23.292700003366917,
+      "device": "cpu",
+      "server_ms": 12.115299992728978,
+      "gpu_ms": null,
+      "queue_ms": 0.00689999433234334,
+      "input_tokens": 65.0
+    },
+    {
+      "index": 1,
+      "status": 200,
+      "http_ms": 36.855599959380925,
+      "device": "cpu",
+      "server_ms": 11.645499966107309,
+      "gpu_ms": null,
+      "queue_ms": 0.007399998139590025,
+      "input_tokens": 65.0
+    },
+    {
+      "index": 2,
+      "status": 200,
+      "http_ms": 17.08889997098595,
+      "device": "cpu",
+      "server_ms": 13.489699980709702,
+      "gpu_ms": null,
+      "queue_ms": 0.008100003469735384,
+      "input_tokens": 65.0
+    }
+  ],
+  "samples": [
+    {
+      "index": 0,
+      "status": 200,
+      "http_ms": 18.544899998232722,
+      "device": "cpu",
+      "server_ms": 12.910500052385032,
+      "gpu_ms": null,
+      "queue_ms": 0.009500014130026102,
+      "input_tokens": 65.0
+    },
+    {
+      "index": 1,
+      "status": 200,
+      "http_ms": 44.76770001929253,
+      "device": "cpu",
+      "server_ms": 37.96869999496266,
+      "gpu_ms": null,
+      "queue_ms": 25.873799982946366,
+      "input_tokens": 65.0
+    },
+    {
+      "index": 2,
+      "status": 200,
+      "http_ms": 31.935300037730485,
+      "device": "cpu",
+      "server_ms": 25.936099991668016,
+      "gpu_ms": null,
+      "queue_ms": 11.997799971140921,
+      "input_tokens": 65.0
+    },
+    {
+      "index": 3,
+      "status": 200,
+      "http_ms": 54.48320001596585,
+      "device": "cpu",
+      "server_ms": 24.537999997846782,
+      "gpu_ms": null,
+      "queue_ms": 12.268599995877594,
+      "input_tokens": 65.0
+    },
+    {
+      "index": 4,
+      "status": 200,
+      "http_ms": 60.24189997697249,
+      "device": "cpu",
+      "server_ms": 33.527999999932945,
+      "gpu_ms": null,
+      "queue_ms": 21.511700004339218,
+      "input_tokens": 65.0
+    },
+    {
+      "index": 5,
+      "status": 200,
+      "http_ms": 33.59649999765679,
+      "device": "cpu",
+      "server_ms": 29.874600004404783,
+      "gpu_ms": null,
+      "queue_ms": 20.06680000340566,
+      "input_tokens": 65.0
+    },
+    {
+      "index": 6,
+      "status": 200,
+      "http_ms": 46.130299975629896,
+      "device": "cpu",
+      "server_ms": 30.74299998115748,
+      "gpu_ms": null,
+      "queue_ms": 17.930699978023767,
+      "input_tokens": 65.0
+    },
+    {
+      "index": 7,
+      "status": 200,
+      "http_ms": 46.861100010573864,
+      "device": "cpu",
+      "server_ms": 42.40229999413714,
+      "gpu_ms": null,
+      "queue_ms": 30.711099971085787,
+      "input_tokens": 65.0
+    },
+    {
+      "index": 8,
+      "status": 200,
+      "http_ms": 48.26219996903092,
+      "device": "cpu",
+      "server_ms": 24.56489996984601,
+      "gpu_ms": null,
+      "queue_ms": 12.99809996271506,
+      "input_tokens": 65.0
+    },
+    {
+      "index": 9,
+      "status": 200,
+      "http_ms": 59.89119998412207,
+      "device": "cpu",
+      "server_ms": 29.819600051268935,
+      "gpu_ms": null,
+      "queue_ms": 17.61470001656562,
+      "input_tokens": 65.0
+    },
+    {
+      "index": 10,
+      "status": 200,
+      "http_ms": 34.538499952759594,
+      "device": "cpu",
+      "server_ms": 18.497300043236464,
+      "gpu_ms": null,
+      "queue_ms": 7.851799950003624,
+      "input_tokens": 65.0
+    },
+    {
+      "index": 11,
+      "status": 200,
+      "http_ms": 47.13010002160445,
+      "device": "cpu",
+      "server_ms": 41.632500011473894,
+      "gpu_ms": null,
+      "queue_ms": 30.068399966694415,
+      "input_tokens": 65.0
+    },
+    {
+      "index": 12,
+      "status": 200,
+      "http_ms": 48.059399996418506,
+      "device": "cpu",
+      "server_ms": 26.041799981612712,
+      "gpu_ms": null,
+      "queue_ms": 13.64999997895211,
+      "input_tokens": 65.0
+    },
+    {
+      "index": 13,
+      "status": 200,
+      "http_ms": 59.039900021161884,
+      "device": "cpu",
+      "server_ms": 32.549900002777576,
+      "gpu_ms": null,
+      "queue_ms": 20.615499990526587,
+      "input_tokens": 65.0
+    },
+    {
+      "index": 14,
+      "status": 200,
+      "http_ms": 35.26089998194948,
+      "device": "cpu",
+      "server_ms": 31.144400010816753,
+      "gpu_ms": null,
+      "queue_ms": 21.023600012995303,
+      "input_tokens": 65.0
+    },
+    {
+      "index": 15,
+      "status": 200,
+      "http_ms": 46.617699961643666,
+      "device": "cpu",
+      "server_ms": 42.52449999330565,
+      "gpu_ms": null,
+      "queue_ms": 30.802999972365797,
+      "input_tokens": 65.0
+    },
+    {
+      "index": 16,
+      "status": 200,
+      "http_ms": 47.736299980897456,
+      "device": "cpu",
+      "server_ms": 43.918700015638024,
+      "gpu_ms": null,
+      "queue_ms": 30.67939996253699,
+      "input_tokens": 65.0
+    },
+    {
+      "index": 17,
+      "status": 200,
+      "http_ms": 61.5191999822855,
+      "device": "cpu",
+      "server_ms": 34.15250004036352,
+      "gpu_ms": null,
+      "queue_ms": 22.52759999828413,
+      "input_tokens": 65.0
+    },
+    {
+      "index": 18,
+      "status": 200,
+      "http_ms": 38.21019997121766,
+      "device": "cpu",
+      "server_ms": 22.85690000280738,
+      "gpu_ms": null,
+      "queue_ms": 11.211599980015308,
+      "input_tokens": 65.0
+    },
+    {
+      "index": 19,
+      "status": 200,
+      "http_ms": 49.43999997340143,
+      "device": "cpu",
+      "server_ms": 32.441999996080995,
+      "gpu_ms": null,
+      "queue_ms": 21.20610000565648,
+      "input_tokens": 65.0
+    }
+  ]
+}

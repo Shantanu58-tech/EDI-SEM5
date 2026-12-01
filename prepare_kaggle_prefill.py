@@ -11,7 +11,7 @@ import statistics
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 
-REPOSITORY = "shankarrrrr/EDI-SEM5"
+REPOSITORY = "shankarrrrr/fused-attention-cuda"
 SUBMISSION_BRANCH = "fused-attention-submission"
 MEASURED_COMMIT = "2f96589428d42730655024fbcdc1ce44601603fc"
 RAW = f"https://raw.githubusercontent.com/{REPOSITORY}/{SUBMISSION_BRANCH}"
@@ -142,7 +142,7 @@ if RUN_GPU_BENCHMARK:
         archive.extractall(working)
     run([sys.executable, "bench_prefill.py", "--mode", "all", "--warmups", "20",
          "--iters", "100", "--output", str(working / "prefill-evidence")],
-        cwd=working / f"EDI-SEM5-{{commit}}", check=True)
+        cwd=working / f"fused-attention-cuda-{{commit}}", check=True)
 '''
 
 

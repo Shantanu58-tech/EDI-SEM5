@@ -7,4 +7,4 @@ Custom CUDA Kernels for Fused Attention Operations
 * Kernel optimization: reusing each K/V projection for 32 query tokens made the 512-token workloads 1.51× faster for full attention and 1.45× faster for causal attention versus our previous strict kernel. Naive PyTorch still led on both 512-token cases.
 
 Kaggle demo: https://www.kaggle.com/code/shankarjadhav118251/custom-cuda-kernels-for-fused-attention
-GitHub: https://github.com/shankarrrrr/EDI-SEM5/tree/fused-attention-submission
+GitHub: https://github.com/shankarrrrr/fused-attention-cuda/tree/fused-attention-submission
